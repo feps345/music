@@ -5,7 +5,8 @@ Juego musical de plataformas que corre **100% en el navegador**: la bola avanza 
 - **6 canciones originales** sintetizadas en vivo con Web Audio (balada, synthwave, electro, rock, trap, ambiente)
 - **Modo Infinito** y **Tu canción**: importa audio + letra `.lrc` o texto; sincronía automática y canciones guardadas en el menú (solo en este navegador)
 - **3 dificultades**, récords locales, ajustes de sonido/calidad/bola, pantalla completa (`F`)
-- Amenazas de estática y **espíritus móviles sincronizados con el tempo**; una racha de 16 palabras otorga un escudo
+- Amenazas de estática y **espíritus móviles sincronizados con el tempo**; aterrizajes perfectos en racha recargan habilidades
+- Potenciadores de **escudo, imán de notas y recarga**, además de anillos, relojes y saltos al pulso
 - Funciona en **móvil y escritorio** (táctil + teclado)
 
 ## Cómo jugar
@@ -20,7 +21,7 @@ Juego musical de plataformas que corre **100% en el navegador**: la bola avanza 
 | Golpe vertical (en el aire) | `Z` |
 | Pausa / Silencio / Pantalla completa | `Esc` / `M` / `F` |
 
-Aterriza sobre el borde superior de las letras para encenderlas y cantar. Salta en el pulso (halo) para ganar altura. Recoge el reloj `0.90×` para ralentizar la canción 4,5 s. Tienes 3 vidas.
+Aterriza sobre el borde superior de las letras para encenderlas y cantar. Salta y aterriza en el pulso para sumar puntos; cada tercer aterrizaje perfecto recarga impulso, onda y golpe. Busca escudos, imanes de notas y recargas. Recoge el reloj `0.90×` para ralentizar la canción 4,5 s. Tienes 3 vidas.
 
 ## Desplegar en Vercel
 
