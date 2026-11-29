@@ -639,7 +639,7 @@ let enBucket=-1,starting=false,clockRef=-1,clockStall=0,perfClock=false,errShown
 let slowReal=0,slowDebt=0,rewindOsc=null,respawnCam=0;
 let si=0,wi=0,wLo=0,shotI=0,sectI=0,turnI=0,hzI=0,jumpBuf=0,lit=0,notes=0,combo=0,maxCombo=0,lastVoiceStep=-1,curLine=0,curSong=null,resultsAt=0;
 let score=0,mult=1,dodges=0,hits=0,ecos=0,over=0,overTime=0,shownToast={},lastPulseToast=-99;
-let infinite=false,lives=3,maxLives=3,shield=false,magnetT=0,rewindCharges=0,rhythmStreak=0,dashT=0,dashCd=0,pulseT=0,pulseCd=0,slamT=0,slamCd=0,slamPending=false,fastFall=false,invulnT=0,xBoost=0,dashOffset=0,lastSongSel=0,lastKaraoke='',lastAbil='',lastLives=-1;
+let infinite=false,lives=3,maxLives=3,shield=false,magnetT=0,rewindCharges=0,rhythmStreak=0,dashT=0,dashCd=0,pulseT=0,pulseCd=0,slamT=0,slamCd=0,slamPending=false,fastFall=false,invulnT=0,xBoost=0,lastSongSel=0,lastKaraoke='',lastAbil='',lastLives=-1;
 let karaokeLine=-1,karaokeWi=-1;
 const stats=store.get('pulso-stats')||{games:0,score:0,lit:0};
 function addScore(n){score+=Math.round(n*mult*(over?2:1)*DIFF.scoreMul)}
@@ -664,7 +664,7 @@ function updateKaraoke(){if(!LV||!LV.lines.length)return;const ln=LV.lines[curLi
 let rewindHistory=[],lastRewindSnap=-Infinity;
 function recordRewindSnapshot(t){if(mode!=='play'||t-lastRewindSnap<.05)return;lastRewindSnap=t;
   rewindHistory.push({t,ball:{...ball},cam:{x:cam.x,y:cam.y,zoom:cam.zoom,rot:cam.rot,flowGoal:cam.flowGoal,flow:cam.flow,dyn:cam.dyn,ax:cam.ax,ay:cam.ay,shot:cam.shot,shotT:cam.shotT,air:cam.air,zE:cam.zE,rE:cam.rE,shake:cam.shake,sx:cam.sx,sy:cam.sy},
-    vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashOffset,flash,bars},
+    vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars},
     words:LV.words.map(w=>[w.lit,w.miss,w.pop]),segs:LV.segs.map(s=>[s.lit,s.breakAt]),hazards:LV.hazards.map(h=>[h.hit,h.pass]),orbs:LV.orbs.map(o=>o.got),ringsA:LV.ringsA.map(o=>o.got),pickups:LV.pickups.map(o=>o.got),slowdowns:LV.slowdowns.map(o=>o.got)});
   while(rewindHistory.length>1&&rewindHistory[0].t<t-3.5)rewindHistory.shift()}
 function activateRewind(){
@@ -672,7 +672,7 @@ function activateRewind(){
   const target=gt-3;let snap=null;for(const s of rewindHistory)if(s.t<=target)snap=s;
   if(!snap){toast('EL REBOBINADO NECESITA 3 s DE HISTORIAL');return}
   rewindCharges--;Object.assign(ball,snap.ball);Object.assign(cam,snap.cam);
-  ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,dashOffset,flash,bars}=snap.vars);
+  ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars}=snap.vars);
   LV.words.forEach((w,i)=>{[w.lit,w.miss,w.pop]=snap.words[i]});LV.segs.forEach((s,i)=>{[s.lit,s.breakAt]=snap.segs[i]});LV.hazards.forEach((h,i)=>{[h.hit,h.pass]=snap.hazards[i]});
   LV.orbs.forEach((o,i)=>o.got=snap.orbs[i]);LV.ringsA.forEach((o,i)=>o.got=snap.ringsA[i]);LV.pickups.forEach((o,i)=>o.got=snap.pickups[i]);LV.slowdowns.forEach((o,i)=>o.got=snap.slowdowns[i]);
   rewindHistory=rewindHistory.filter(s=>s.t<=snap.t);lastRewindSnap=snap.t;gt=snap.t;const now=AC.currentTime,song=curSong;
@@ -728,7 +728,7 @@ function loseLife(why){if(mode!=='play'||(invulnT>0&&why!=='caida'))return;slamP
   if(bus){const f=bus.filt.frequency,n=AC.currentTime;f.cancelScheduledValues(n);f.setValueAtTime(350,n);f.exponentialRampToValueAtTime(20000,n+1.1)}
   if(lives<=0){beginDeathReplay();return}
   toast((why==='obstaculo'?'CHOQUE':'CAÍDA')+' · QUEDAN '+lives);
-  dashOffset=0;let tgt=null;for(let i=si;i<LV.segs.length;i++){const sg=LV.segs[i];if(sg.x1>ball.x+80&&(sg.x1-sg.x0)>.4*LV.v){tgt=sg;break}}
+  let tgt=null;for(let i=si;i<LV.segs.length;i++){const sg=LV.segs[i];if(sg.x1>ball.x+80&&(sg.x1-sg.x0)>.4*LV.v){tgt=sg;break}}
   if(!tgt)for(let i=si;i<LV.segs.length;i++){const sg=LV.segs[i];if(sg.x1>ball.x&&(sg.x1-sg.x0)>80){tgt=sg;break}}
   if(tgt){const rx=clamp(ball.x+180,tgt.x0+16,tgt.x1-16);xBoost=rx-gt*LV.v;ball.x=rx;ball.y=segY(tgt,rx)-R;ball.vy=0;ball.state='run';ball.grounded=true;ball.groundY=segY(tgt,rx);ball.air=0;ball.jumped=true;ball.eco=false;respawnCam=.48}}
 function setMult(){const m=Math.min(5,1+Math.floor(combo/8));if(m!==mult){mult=m;$('mult').textContent='×'+m;$('mult').classList.toggle('hi',m>=3)}
@@ -780,7 +780,7 @@ async function startGame(S,inf){
   for(const k of['menu','import','pause','results','death'])$(k).classList.remove('on');
   si=wi=wLo=shotI=sectI=turnI=hzI=0;lit=notes=combo=maxCombo=0;
   score=0;mult=1;dodges=hits=ecos=0;over=0;overTime=0;shownToast={};$('toasts').innerHTML='';$('hud').classList.remove('over');
-  maxLives=DIFF.lives||3;lives=maxLives;shield=false;magnetT=0;rewindCharges=0;rewindHistory=[];lastRewindSnap=-Infinity;rhythmStreak=0;dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;dashOffset=0;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
+  maxLives=DIFF.lives||3;lives=maxLives;shield=false;magnetT=0;rewindCharges=0;rewindHistory=[];lastRewindSnap=-Infinity;rhythmStreak=0;dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
   replayFrames.length=0;lastReplaySample=-Infinity;replayElapsed=0;replayLitTimes=[];replaySlowTimes=[];$('deathActions').style.display='none';
   $('score').textContent='0';$('mult').textContent='×1';$('mult').classList.remove('hi');$('abil').innerHTML='ECO <b>LISTO</b>';lastVoiceStep=-1;curLine=0;jumpBuf=0;flash=0;resultsAt=0;
   trail.length=parts.length=rings.length=0;
@@ -866,9 +866,8 @@ function update(t,dt){
   while(sectI<LV.sects.length&&t>=LV.sects[sectI].t){const e=$('sect');e.classList.remove('on');e.textContent=LV.sects[sectI++].name;void e.offsetWidth;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
   if(t>-.6)$('card').classList.remove('on');if(t>4)$('hint').classList.remove('on');
   // --- bola
-  const dashStep=Math.min(dt,dashT);dashOffset+=v*1.25*dashStep;
   dashT=Math.max(0,dashT-dt);dashCd=Math.max(0,dashCd-dt);pulseT=Math.max(0,pulseT-dt);pulseCd=Math.max(0,pulseCd-dt);slamT=Math.max(0,slamT-dt);slamCd=Math.max(0,slamCd-dt);invulnT=Math.max(0,invulnT-dt);magnetT=Math.max(0,magnetT-dt);
-  b.x=t*v+xBoost+dashOffset;b.spin+=dt*v/R;
+  b.x=t*v+xBoost;b.spin+=dt*v/R;
   while(si<segs.length-1&&segs[si].x1<b.x-10)si++;
   const supports=segsAt(b.x);let seg=supports[0]||null;jumpBuf-=dt;
   if(b.state==='asc'){b.vy+=(-520-b.vy)*Math.min(1,dt*2.5);b.y+=b.vy*dt}
@@ -1013,8 +1012,9 @@ function render(t){
   // onda del abismo: la señal de la música bajo el mapa
   if(tData){const wy=cam.y*.55+330;g.globalAlpha=.2+beat*.2;g.lineWidth=1.5/Z;g.beginPath();for(let i=0;i<=64;i++){const x=xmin+(xmax-xmin)*i/64,yy=wy+(tData[i*2]-128)/128*90;i?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}
   if(LV){
-    // Líneas de velocidad: aparecen al correr y se aceleran con la cámara y los beats.
-    if(SET.quality!=='baja'&&ball.state!=='asc'){g.save();g.lineCap='round';g.globalCompositeOperation='lighter';for(let k=0;k<11;k++){const cycle=460,phase=((t*(260+v*.45)+k*91)%cycle),yy=ball.y+(k-5)*Math.max(34,H*.055)/Z+Math.sin(t*2+k)*9/Z,x=ball.x-180/Z-phase/Z,len=(22+(k%4)*13+beat*55)/Z;g.globalAlpha=.035+beat*.12;g.strokeStyle=`hsla(${(hue+k*13)%360},100%,72%,1)`;g.lineWidth=(.7+(k%3)*.35)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-len,yy+(k%2?1:-1)*len*.08);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
+    // Líneas de velocidad se intensifican durante el dash; la posición física sigue el reloj musical.
+    if(SET.quality!=='baja'&&ball.state!=='asc'){const dashFx=dashT>0?1+1.6*dashT/.5:1;g.save();g.lineCap='round';g.globalCompositeOperation='lighter';for(let k=0;k<11;k++){const cycle=460,phase=((t*(260+v*.45)*dashFx+k*91)%cycle),yy=ball.y+(k-5)*Math.max(34,H*.055)/Z+Math.sin(t*2+k)*9/Z,x=ball.x-180/Z-phase/Z,len=(22+(k%4)*13+beat*55)*(dashT>0?1.5:1)/Z;g.globalAlpha=(.035+beat*.12)*(dashT>0?1.8:1);g.strokeStyle=`hsla(${(hue+k*13)%360},100%,72%,1)`;g.lineWidth=(.7+(k%3)*.35)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-len,yy+(k%2?1:-1)*len*.08);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
+    if(dashT>0){g.save();g.globalCompositeOperation='lighter';g.lineCap='round';for(let k=0;k<7;k++){const fade=(1-k/8)*(dashT/.5),yy=ball.y+(k-3)*11/Z,x=ball.x-(22+k*11)/Z;g.globalAlpha=fade*.3;g.strokeStyle=k%2?'#8ffaff':'#ffffff';g.lineWidth=(3-k*.25)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-48/Z,yy+(k%2?1:-1)*3/Z);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
     // puentes instrumentales
     for(let i=Math.max(0,si-6);i<LV.segs.length;i++){const s=LV.segs[i];if(s.x0>xmax)break;if(s.type!=='bridge'||s.x1<xmin)continue;
       const p=clamp((t-s.tA)/.6,0,1);if(p<=0)continue;const a=s.lit?1:.5,x0=Math.max(s.x0,xmin-50),x1=Math.min(s.x0+(s.x1-s.x0)*ease(p),xmax+50);if(x1<=x0)continue;
