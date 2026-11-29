@@ -1,6 +1,6 @@
 # PULSO — la letra es el mapa
 
-Juego musical de plataformas que corre **100% en el navegador**: la bola avanza sola, las letras de la canción son las plataformas y cada salto enciende la letra. Sin descargas, sin build, sin dependencias.
+Juego musical de plataformas que corre **100% en el navegador**: la bola avanza sola, las letras de la canción son las plataformas y cada salto enciende la letra. Sin descargas ni dependencias; el build solo copia los archivos estáticos a `public/` para Vercel.
 
 - **6 canciones originales** sintetizadas en vivo con Web Audio (balada, synthwave, electro, rock, trap, ambiente)
 - **Modo Infinito** y **Tu canción**: importa tu audio (MP3/OGG/WAV/M4A) + letra `.lrc` o texto y el juego construye el nivel
@@ -24,14 +24,14 @@ Aterriza sobre el borde superior de las letras para encenderlas y cantar. Salta 
 
 ## Desplegar en Vercel
 
-Este repo es un **sitio estático**: `index.html` en la raíz, sin build. Vercel lo detecta solo.
+Este repo sirve un **sitio estático**. `npm run build` copia `index.html`, el favicon y el manifiesto a `public/`, la carpeta de salida configurada para Vercel.
 
 ### Opción A — Importar el repo (recomendada)
 
 1. Sube este repo a GitHub.
 2. Entra a [vercel.com/new](https://vercel.com/new) → **Import Git Repository** → elige `music`.
-3. Framework Preset: **Other** · Build Command: *(vacío)* · Output Directory: *(vacío)*.
-4. **Deploy**. Tu URL será `https://music-xxx.vercel.app`.
+3. Framework Preset: **Other** · Build Command: `npm run build` · Output Directory: `public`.
+4. **Deploy**. Estas opciones también están declaradas en `vercel.json`. Tu URL será `https://music-xxx.vercel.app`.
 
 ### Opción B — CLI
 
@@ -61,8 +61,9 @@ O `npm run dev`. No hay dependencias que instalar.
 index.html            Juego completo (HTML + CSS + JS en un solo archivo)
 favicon.svg           Ícono
 manifest.webmanifest  PWA (instalable)
-vercel.json           Configuración de Vercel
-package.json          Solo scripts de desarrollo local
+vercel.json           Build y salida `public/` configurados para Vercel
+scripts/build.js      Copia los assets a la carpeta de salida
+package.json          Scripts local y de build para Vercel
 ```
 
 ## Añadir una canción
