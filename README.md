@@ -3,7 +3,7 @@
 Juego musical de plataformas que corre **100% en el navegador**: la bola avanza sola, las letras de la canción son las plataformas y cada salto enciende la letra. Sin descargas ni dependencias; el build solo copia los archivos estáticos a `public/` para Vercel.
 
 - **6 canciones originales** sintetizadas en vivo con Web Audio (balada, synthwave, electro, rock, trap, ambiente)
-- **Modo Infinito** y **Tu canción**: importa tu audio (MP3/OGG/WAV/M4A) + letra `.lrc` o texto y el juego construye el nivel
+- **Modo Infinito** y **Tu canción**: importa audio + letra `.lrc` o texto; sincronía automática y canciones guardadas en el menú (solo en este navegador)
 - **3 dificultades**, récords locales, ajustes de sonido/calidad/bola, pantalla completa (`F`)
 - Amenazas de estática y **espíritus móviles sincronizados con el tempo**; una racha de 16 palabras otorga un escudo
 - Funciona en **móvil y escritorio** (táctil + teclado)
@@ -70,7 +70,7 @@ package.json          Scripts local y de build para Vercel
 
 En `index.html`, busca `const SONGS=[...]` y copia un bloque: `bpm`, `style`, `sections` con `name`, `bars`, `layers`, `prog` y `lines` (`[compás, 'verso']`). Cada verso es una plataforma. Ver `STYLES` para los patrones de 16 pasos.
 
-Al importar audio puedes corregir el desfase de letras con el control de sincronía (±5 s); valores negativos adelantan y positivos retrasan. También se respeta el metadato estándar `[offset:+/-milisegundos]` de archivos LRC.
+La sincronía es automática y no editable durante la partida: se usan los tiempos y `[offset:...]` de los archivos LRC; si pegas letra sin marcas, el juego estima el reparto de versos a lo largo del audio. Las canciones importadas se guardan localmente en IndexedDB de ese navegador y aparecen en el menú; el audio no se sube a ningún servidor. Usa `×` junto a una canción guardada para quitarla.
 
 ## Licencia
 

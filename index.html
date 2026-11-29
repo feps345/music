@@ -94,6 +94,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #list li.sel .t{text-shadow:0 0 8px #fff,0 0 34px rgba(255,255,255,.6)}
 #list li.sel .m{opacity:1}
 #list li.add .t{font-weight:300}
+#list li .song-remove{margin-left:auto;flex:0 0 30px;width:30px;height:30px;border:1px solid #444;border-radius:50%;font:18px var(--mono);color:#aaa;opacity:.35;transition:.2s}
+#list li.sel .song-remove{opacity:.8}
+#list li .song-remove:hover{color:#fff;border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.35)}
 #gstats{margin-top:8px;color:#8d8d8d}
 #menu footer{font:10px var(--mono);letter-spacing:.22em;color:#666;line-height:1.9}
 @media(max-width:640px){#list li{flex-wrap:wrap;gap:4px 12px}#list li .m{width:100%;padding-left:38px;display:none}#list li.sel .m{display:block}}
@@ -115,7 +118,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #import h2{font-size:clamp(28px,5vw,46px)}
 #import label{display:block;font:10px var(--mono);letter-spacing:.22em;color:#999;margin:16px 0 7px}
 #import input[type=text],#import textarea{width:100%;background:#000;border:1px solid #444;color:#fff;padding:11px 12px;font:13px var(--mono);border-radius:4px;outline:0}
-#import input[type=range]{width:100%;margin:4px 0 0;accent-color:#fff;cursor:pointer}
 #import input[type=text]:focus,#import textarea:focus{border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.35)}
 #import textarea{height:130px;resize:vertical;line-height:1.5}
 #import .file{display:flex;align-items:center;gap:12px;font:11px var(--mono);color:#aaa}
@@ -209,11 +211,9 @@ input[type=range]{width:100%;accent-color:#fff}
     <textarea id="iLyrics" spellcheck="false" placeholder="[00:12.50] Primera línea de la canción&#10;[00:16.20] Segunda línea&#10;&#10;…o simplemente la letra, una línea por verso."></textarea>
     <div class="file" style="margin-top:8px"><button class="btn" id="iLrcBtn">CARGAR .LRC / .TXT</button><span id="iLrcName"></span></div>
     <input type="file" id="iLrc" accept=".lrc,.txt,text/plain" hidden>
-    <label for="iSync">AJUSTE DE SINCRONÍA <span id="iSyncLabel" style="color:#fff;letter-spacing:0">0.0 s · original</span></label>
-    <input id="iSync" type="range" min="-5000" max="5000" step="100" value="0" aria-label="Ajustar sincronía de letra hasta cinco segundos">
-    <div class="note">Si la letra aparece tarde, adelántala (−). Si aparece pronto, retrásala (+). Ajuste de ±5 s; también se lee el <b>[offset:...]</b> de archivos LRC. Con letra sin tiempos, el juego estima su posición a lo largo del audio.</div>
+    <div class="note">La sincronía se calcula automáticamente con los tiempos del archivo <b>.LRC</b> (incluido <b>[offset:...]</b>). Si pegas texto sin tiempos, el juego estima la entrada de cada verso a lo largo de la canción.</div>
     <div class="err" id="iErr"></div>
-    <div class="btns"><button class="btn pri" id="iPlay">CONSTRUIR Y JUGAR</button><button class="btn" id="iCancel">VOLVER</button></div>
+    <div class="btns"><button class="btn pri" id="iPlay">GUARDAR Y JUGAR</button><button class="btn" id="iCancel">VOLVER</button></div>
   </div>
 </div>
 
@@ -495,7 +495,7 @@ function markSections(lines){ // sin partitura: los versos que se repiten son el
   let v=0,prev='';lines.forEach(l=>{const ch=cnt[key(l.text)]>1;if(ch)l.section='CORO';else{if(prev!=='V')v++;l.section='VERSO '+v}prev=ch?'C':'V'});
   return lines;
 }
-function prepareCustom(title,lyrics,buffer,offsetSec=0){
+function prepareCustom(title,lyrics,buffer){
   const timed=parseLRC(lyrics);
   const plain=lyrics.split(/\r?\n/).map(s=>s.replace(/\[[^\]]*\]/g,'').trim());
   const real=plain.filter(Boolean);
@@ -504,7 +504,6 @@ function prepareCustom(title,lyrics,buffer,offsetSec=0){
     let lines=timed;
     if(!lines){const dur=buffer.duration,a=Math.max(2.5,dur*.07),b=dur*.95;let tot=0;const w=plain.map(s=>s?Math.max(10,s.length)+6:8);w.forEach(x=>tot+=x);
       let acc=0;lines=[];plain.forEach((s,i)=>{if(s)lines.push({t:a+(b-a)*acc/tot,text:s});acc+=w[i]})}
-    lines=lines.map(l=>({...l,t:Math.max(0,l.t+offsetSec)}));
     return{title,artist:'TU CANCIÓN · AUDIO',id:'custom',kind:'audio',buffer,lines:markSections(lines),duration:buffer.duration,v:380};
   }
   const P=['Am','F','C','G'];
@@ -563,7 +562,7 @@ function analyze(buf){
 function energyAt(an,t){if(!an||!an.en||!an.en.length||!isFinite(t))return .5;const x=clamp(t/an.step,0,an.en.length-1),i=Math.floor(x),j=Math.min(an.en.length-1,i+1);const e=lerp(an.en[i],an.en[j],x-i);return isFinite(e)?e:.5}
 
 /* ===================================================================== construir el mapa con la letra */
-const LEAD=2.1;            // segundos de antelación con que se escribe cada verso
+const LEAD=3.4;            // antelación de letras, plataformas y avisos para que el mapa nunca llegue tarde
 let R=BALLSET.size,GRAV=2500,JUMP=900,PRE=3.2;
 function segY(s,x){const y0=s.y0!==undefined?s.y0:s.y,y1=s.y1!==undefined?s.y1:s.y;const xx=x===undefined?s.x0:x;const k=s.x1>s.x0?clamp((xx-s.x0)/(s.x1-s.x0),0,1):0;return lerp(y0,y1,k)+(s.my?Math.sin(gt*s.mySp+s.ph)*s.amp:0)}
 function hazardY(h,t){return h.sweep?h.y+Math.sin(t*h.freq+h.phase)*h.amp:h.y}
@@ -616,7 +615,7 @@ function buildLevel(S){
       const stairUnit=clamp(F*.32,14,24),stepIndex=n<4?(k%2):Math.min(3,Math.floor(k/2));
       const lift=stairDir*stepIndex*stairUnit;finalLift=lift;
       const word={text:toks[k],x,w,y:yy+lift,F,line:i,t:(x+w*.35)/v,lit:0,miss:false,sprite:null,kin:line.kin,e:ce,ord:k,seed:rnd(),a:ang};
-      word.tA=word.t-.24;word.dur=.18;words.push(word);
+      word.tA=word.t-LEAD;word.dur=.32;words.push(word);
       // La superficie jugable va sobre el borde superior visible del glifo, no en su línea base: así la bola no queda incrustada en la letra.
       const floor0=word.y,endX=x+w*ca,endY=floor0+w*ca*ta;
       word.floor0=floor0;word.floor1=endY;word.floorX1=endX;
@@ -1046,7 +1045,7 @@ function render(t){
     // Vista previa de las próximas letras: el camino aparece antes de llegar, sin dibujar barras.
     while(wLo<LV.words.length&&LV.words[wLo].x<ball.x-6000){LV.words[wLo].sprite=null;wLo++}
     for(let i=wLo;i<LV.words.length;i++){const w=LV.words[i];if(w.x>xmax)break;if(w.x+w.w<xmin)continue;const until=w.t-t;
-      if(until>.24&&until<2.1){const sp=sprite(w),cx=w.x+w.w*.5,cy=w.y+w.F*.35,alpha=.2+.16*(1-(until-.24)/1.86);g.save();g.translate(cx,cy);g.rotate(w.a||0);g.translate(-cx,-cy);g.globalCompositeOperation='lighter';g.globalAlpha=alpha;g.drawImage(sp.c,w.x-sp.pad,w.y-sp.pad,sp.lw,sp.lh);g.globalCompositeOperation='source-over';g.restore()}}
+      if(until>LEAD&&until<LEAD+2.2){const sp=sprite(w),cx=w.x+w.w*.5,cy=w.y+w.F*.35,alpha=.18+.16*(1-(until-LEAD)/2.2);g.save();g.translate(cx,cy);g.rotate(w.a||0);g.translate(-cx,-cy);g.globalCompositeOperation='lighter';g.globalAlpha=alpha;g.drawImage(sp.c,w.x-sp.pad,w.y-sp.pad,sp.lw,sp.lh);g.globalCompositeOperation='source-over';g.restore()}}
     for(let i=wLo;i<LV.words.length;i++){const w=LV.words[i];if(w.x>xmax)break;if(w.x+w.w<xmin)continue;
       const p=(t-w.tA)/w.dur;if(p<=0)continue;
       if(p<.25&&!w.pop){w.pop=1;rings.push({x:w.x+w.w/2,y:w.y,life:0});burst(w.x+w.w/2,w.y,w.e>.6?10:5,140,40);if(w.e>.75)flash=Math.max(flash,.06)}
@@ -1153,6 +1152,27 @@ function frame(now){
   try{sane();render(t)}catch(e){showErr('dibujo',e);try{g.restore();g.restore()}catch(_){}}
 }
 
+/* ===================================================================== canciones del jugador (IndexedDB: audio y letra permanecen en este navegador) */
+let customSongs=[];let libraryDBPromise=null;
+function openLibraryDB(){
+  if(!('indexedDB' in window))return Promise.reject(new Error('Este navegador no permite guardar canciones localmente.'));
+  if(!libraryDBPromise)libraryDBPromise=new Promise((resolve,reject)=>{const req=indexedDB.open('pulso-library',1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('songs'))req.result.createObjectStore('songs',{keyPath:'id'})};
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('No se pudo abrir la biblioteca local.'))});
+  return libraryDBPromise;
+}
+async function readLibrary(){const db=await openLibraryDB();return new Promise((resolve,reject)=>{const tx=db.transaction('songs','readonly'),req=tx.objectStore('songs').getAll();
+  req.onsuccess=()=>resolve((req.result||[]).sort((a,b)=>b.createdAt-a.createdAt));req.onerror=()=>reject(req.error||new Error('No se pudo leer la biblioteca.'))})}
+async function writeLibrary(song){const db=await openLibraryDB();return new Promise((resolve,reject)=>{const tx=db.transaction('songs','readwrite');tx.objectStore('songs').put(song);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('No se pudo guardar la canción.'));tx.onabort=()=>reject(tx.error||new Error('El almacenamiento local está lleno.'))})}
+async function eraseLibrarySong(id){const db=await openLibraryDB();return new Promise((resolve,reject)=>{const tx=db.transaction('songs','readwrite');tx.objectStore('songs').delete(id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('No se pudo eliminar la canción.'));tx.onabort=()=>reject(tx.error||new Error('No se pudo eliminar la canción.'))})}
+async function loadLibrary(){try{customSongs=await readLibrary();renderList()}catch(e){console.warn('Biblioteca local:',e)}}
+async function deleteLibrarySong(id){if(!confirm('¿Eliminar esta canción guardada de este navegador?'))return;try{await eraseLibrarySong(id);customSongs=customSongs.filter(s=>s.id!==id);renderList()}catch(e){toast('NO SE PUDO ELIMINAR LA CANCIÓN')}}
+async function playLibrarySong(song){
+  try{let buffer=null;if(song.audio){$('busy').textContent='CARGANDO CANCIÓN…';$('busy').classList.add('on');initAudio();const ab=await song.audio.arrayBuffer();
+      buffer=await new Promise((ok,ko)=>{const p=AC.decodeAudioData(ab,ok,ko);if(p&&p.catch)p.catch(ko)});$('busy').classList.remove('on')}
+    const S=prepareCustom(song.title,song.lyrics||'',buffer);S.isUserSong=true;S.userKey=song.id;await startGame(S);
+  }catch(e){$('busy').classList.remove('on');console.warn('No se pudo abrir la canción',e);toast('NO SE PUDO ABRIR · '+(e.message||'ARCHIVO DE AUDIO'))}}
+
 /* ===================================================================== menú */
 let sel=0,menuTitle='';
 function fmt(s){s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
@@ -1161,21 +1181,25 @@ function renderList(){
   SONGS.forEach((d,i)=>{const dur=d.sections.reduce((a,s)=>a+s.bars,0)*240/d.bpm,b=best[d.id],li=document.createElement('li');
     li.innerHTML=`<span class="n">${String(i+1).padStart(2,'0')}</span><span class="t"></span><span class="m">${d.artist}<br>${d.bpm} BPM · ${fmt(dur)} · ${d.level}${d.an?' · INTENSIDAD '+Math.round(d.an.G*100)+'%':''}${b?' · RÉCORD '+b.rank+' '+b.p+'% · '+(b.s||0).toLocaleString('es')+' PTS':''}</span>`;
     li.querySelector('.t').textContent=d.title;ul.appendChild(li)});
+  customSongs.forEach((song,i)=>{const li=document.createElement('li');li.className='user-song';li.innerHTML='<span class="n">♫</span><span class="t"></span><span class="m"></span><button class="song-remove" type="button" title="Eliminar canción guardada" aria-label="Eliminar canción guardada">×</button>';
+    li.querySelector('.t').textContent=song.title;li.querySelector('.m').textContent=(song.audio?'AUDIO':'BASE GENERADA')+' · GUARDADA EN ESTE NAVEGADOR';
+    li.querySelector('.song-remove').onclick=e=>{e.stopPropagation();deleteLibrarySong(song.id)};ul.appendChild(li)});
   const inf=document.createElement('li');inf.innerHTML='<span class="n">∞</span><span class="t">Infinito</span><span class="m">3 VIDAS · SIN FINAL<br>USA LA CANCIÓN SELECCIONADA · RÉCORD '+infBest.dist+' M</span>';ul.appendChild(inf);
   const add=document.createElement('li');add.className='add';add.innerHTML='<span class="n">+</span><span class="t">Tu canción</span><span class="m">IMPORTA AUDIO + LETRA<br>MP3 Y ARCHIVO .LRC</span>';ul.appendChild(add);
-  [...ul.children].forEach((li,i)=>{li.onmouseenter=()=>select(i);li.onclick=()=>{select(i);choose()}});select(sel);
+  [...ul.children].forEach((li,i)=>{li.onmouseenter=()=>select(i);li.onclick=()=>{select(i);choose()}});select(Math.min(sel,ul.children.length-1));
   $('gstats').textContent=stats.games?stats.games+' PARTIDAS · '+stats.score.toLocaleString('es')+' PUNTOS · '+stats.lit.toLocaleString('es')+' PALABRAS ENCENDIDAS':'';
 }
-function select(i){const n=SONGS.length+2;sel=(i+n)%n;[...$('list').children].forEach((li,k)=>li.classList.toggle('sel',k===sel));
-  if(sel<SONGS.length)lastSongSel=sel;
-  menuTitle=(sel<SONGS.length?SONGS[sel].title:sel===SONGS.length?'INFINITO':'TU CANCIÓN').toUpperCase()}
-function choose(){if(sel<SONGS.length){lastSongSel=sel;startGame(prepareSynth(SONGS[sel]))}else if(sel===SONGS.length)startInfinite();else{$('iErr').textContent='';$('import').classList.add('on')}}
+function select(i){const built=SONGS.length,users=customSongs.length,n=built+users+2;sel=(i+n)%n;[...$('list').children].forEach((li,k)=>li.classList.toggle('sel',k===sel));
+  if(sel<built)lastSongSel=sel;
+  const title=sel<built?SONGS[sel].title:sel<built+users?customSongs[sel-built].title:sel===built+users?'INFINITO':'TU CANCIÓN';menuTitle=title.toUpperCase()}
+function choose(){const built=SONGS.length,users=customSongs.length;
+  if(sel<built){lastSongSel=sel;startGame(prepareSynth(SONGS[sel]))}
+  else if(sel<built+users)playLibrarySong(customSongs[sel-built]);
+  else if(sel===built+users)startInfinite();
+  else{impFile=null;$('iAudio').value='';$('iAudioName').textContent='sin audio: se genera una base instrumental';$('iLrc').value='';$('iLrcName').textContent='';$('iTitle').value='';$('iLyrics').value='';$('iErr').textContent='';$('import').classList.add('on')}}
 
 /* importar */
-let impFile=null,lyricOffsetMs=clamp(Number(store.get('pulso-lyric-offset'))||0,-5000,5000);
-$('iSync').value=lyricOffsetMs;
-function updateSyncLabel(){const s=lyricOffsetMs/1000;$('iSyncLabel').textContent=s===0?'0.0 s · original':`${s>0?'+':''}${s.toFixed(1)} s · ${s<0?'adelantada':'retrasada'}`}
-$('iSync').oninput=e=>{lyricOffsetMs=+e.target.value;store.set('pulso-lyric-offset',lyricOffsetMs);updateSyncLabel()};updateSyncLabel();
+let impFile=null;
 $('iAudioBtn').onclick=()=>$('iAudio').click();$('iLrcBtn').onclick=()=>$('iLrc').click();
 $('iAudio').onchange=e=>{impFile=e.target.files[0]||null;$('iAudioName').textContent=impFile?impFile.name:'sin audio: se genera una base instrumental';if(impFile&&!$('iTitle').value)$('iTitle').value=impFile.name.replace(/\.[^.]+$/,'').slice(0,40)};
 $('iLrc').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('iLrcName').textContent=f.name;$('iLyrics').value=await f.text();const m=/\[ti:([^\]]+)\]/i.exec($('iLyrics').value);if(m&&!$('iTitle').value)$('iTitle').value=m[1].trim().slice(0,40)};
@@ -1185,7 +1209,10 @@ $('iPlay').onclick=async()=>{
   try{initAudio();let buf=null;
     if(impFile){err.textContent='Leyendo audio…';const ab=await impFile.arrayBuffer();
       buf=await new Promise((ok,ko)=>{const p=AC.decodeAudioData(ab,ok,ko);if(p&&p.catch)p.catch(ko)}).catch(()=>{throw new Error('No se pudo leer ese audio. Prueba con MP3, OGG o WAV.')})}
-    const S=prepareCustom(($('iTitle').value.trim()||'Tu canción'),$('iLyrics').value,buf,lyricOffsetMs/1000);err.textContent='';await startGame(S);
+    const title=$('iTitle').value.trim()||'Tu canción',lyrics=$('iLyrics').value,S=prepareCustom(title,lyrics,buf);let saved=true;
+    const record={id:'user-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),title,lyrics,audio:impFile?impFile.slice(0,impFile.size,impFile.type):null,createdAt:Date.now()};
+    try{await writeLibrary(record);customSongs.unshift(record);renderList()}catch(saveErr){saved=false;console.warn('No se pudo guardar en la biblioteca local',saveErr)}
+    err.textContent='';await startGame(S);toast(saved?'CANCIÓN GUARDADA EN ESTE NAVEGADOR':'NO SE PUDO GUARDAR · REVISA EL ESPACIO DEL NAVEGADOR');
   }catch(ex){err.textContent=ex.message||String(ex)}
   btn.disabled=false;
 };
@@ -1243,7 +1270,7 @@ $('tFall').addEventListener('pointerup',()=>fastFall=false);$('tFall').addEventL
 $('tWave').addEventListener('pointerdown',e=>{e.preventDefault();pulseWave()});
 $('tSlam').addEventListener('pointerdown',e=>{e.preventDefault();slam()});
 applySet();if(!store.get('pulso-seen'))$('help').classList.add('on');
-renderList();setTimeout(async()=>{for(const d of SONGS)await getAnalysis(d)},400);lastNow=performance.now();requestAnimationFrame(frame);
+renderList();loadLibrary();setTimeout(async()=>{for(const d of SONGS)await getAnalysis(d)},400);lastNow=performance.now();requestAnimationFrame(frame);
 </script>
 </body>
 </html>
