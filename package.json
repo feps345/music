@@ -1,0 +1,14 @@
+{
+  "name": "pulso",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PULSO — la letra es el mapa. Juego musical de plataformas en el navegador.",
+  "scripts": {
+    "dev": "python3 -m http.server 8000",
+    "preview": "python3 -m http.server 8000",
+    "build": "echo \"Sitio estático: no requiere build. index.html se sirve tal cual.\""
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

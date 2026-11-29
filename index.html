@@ -3,13 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PULSO — la letra es el mapa</title>
+<title>PULSO — la letra es el mapa · Juego musical en el navegador</title>
+<meta name="description" content="PULSO es un juego musical de plataformas en el navegador: la bola avanza sola, las letras de la canción son el mapa y cada salto enciende la letra. 6 canciones originales sintetizadas en vivo + importa tu propio audio y letra .LRC. Gratis, sin descargas, funciona en móvil y escritorio.">
+<meta name="keywords" content="juego musical, juego de plataformas, pulso, la letra es el mapa, juego navegador, rhythm game, juego gratis">
+<meta name="author" content="PULSO">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PULSO">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PULSO — la letra es el mapa">
+<meta property="og:description" content="La bola avanza sola. Las letras son plataformas. Salta, enciende la letra y sigue el pulso. 6 canciones + importa la tuya.">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PULSO — la letra es el mapa">
+<meta name="twitter:description" content="Juego musical en el navegador: las letras son el mapa. Sin descargas, en móvil y escritorio.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"PULSO — la letra es el mapa","description":"Juego musical de plataformas en el navegador donde las letras de la canción son el mapa.","inLanguage":"es","gamePlatform":["Web Browser"],"applicationCategory":"Game","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <style>
 :root{color-scheme:dark;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:"Helvetica Neue",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-family:var(--sans);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:4px}
+@media(prefers-reduced-motion:reduce){.layer,.toast,#sect,#orient,#hint,#card{transition:none!important}.reel,#tape,#busy.on{animation:none!important}}
+@media(prefers-contrast:more){#hud .tl,#hud .tr,#menu footer{color:#ccc}#list li{opacity:.5}#list li.sel{opacity:1}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .glow{text-shadow:0 0 6px #fff,0 0 22px rgba(255,255,255,.55)}
 .layer{position:fixed;inset:0;z-index:5;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
 .layer.on{opacity:1;visibility:visible}
@@ -91,6 +115,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #import h2{font-size:clamp(28px,5vw,46px)}
 #import label{display:block;font:10px var(--mono);letter-spacing:.22em;color:#999;margin:16px 0 7px}
 #import input[type=text],#import textarea{width:100%;background:#000;border:1px solid #444;color:#fff;padding:11px 12px;font:13px var(--mono);border-radius:4px;outline:0}
+#import input[type=range]{width:100%;margin:4px 0 0;accent-color:#fff;cursor:pointer}
 #import input[type=text]:focus,#import textarea:focus{border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.35)}
 #import textarea{height:130px;resize:vertical;line-height:1.5}
 #import .file{display:flex;align-items:center;gap:12px;font:11px var(--mono);color:#aaa}
@@ -143,7 +168,8 @@ input[type=range]{width:100%;accent-color:#fff}
 </style>
 </head>
 <body>
-<canvas id="scene"></canvas>
+<noscript><div style="position:fixed;inset:0;display:grid;place-items:center;background:#000;color:#fff;font:14px/1.6 system-ui,sans-serif;text-align:center;padding:24px;z-index:99"><div><strong>PULSO necesita JavaScript.</strong><br>Activa JavaScript en tu navegador para jugar: la letra es el mapa.</div></div></noscript>
+<canvas id="scene" aria-label="PULSO — la letra es el mapa. Juego musical de plataformas."></canvas>
 
 <div id="hud" class="layer">
   <div class="tl"><b id="hTitle"></b><br><span id="hArtist"></span><br><span id="hEn"></span></div>
@@ -158,16 +184,16 @@ input[type=range]{width:100%;accent-color:#fff}
   <div id="barWrap"><div id="barMarks"></div><div id="bar"></div></div>
 </div>
 <div id="touch"><button id="tDash">IMPULSO</button><button id="tFall">CAÍDA</button><button id="tWave">ONDA</button><button id="tSlam">GOLPE</button></div>
-<div class="iconbtns"><button id="bPause" title="Pausa (Esc)" style="display:none">II</button><button id="bMute" title="Sonido (M)">♪</button></div>
+<div class="iconbtns"><button id="bPause" title="Pausa (Esc)" aria-label="Pausa" style="display:none">II</button><button id="bFull" title="Pantalla completa (F)" aria-label="Pantalla completa">⛶</button><button id="bMute" title="Sonido (M)" aria-label="Silencio">♪</button></div>
 
 <div id="toasts"></div>
 <div id="diag"></div>
 <div id="busy">ANALIZANDO EL AUDIO…</div>
 
 <div id="menu" class="layer on">
-  <header><div><b>PULSO</b>LA LETRA ES EL MAPA</div><div><button class="hbtn" id="bHelp" title="Cómo jugar">?</button><button class="hbtn" id="bSet" title="Ajustes">⚙</button> ELIGE UNA CANCIÓN</div></header>
+  <header><div><b>PULSO</b>LA LETRA ES EL MAPA</div><div><button class="hbtn" id="bHelp" title="Cómo jugar" aria-label="Cómo jugar">?</button><button class="hbtn" id="bSet" title="Ajustes" aria-label="Ajustes">⚙</button> ELIGE UNA CANCIÓN</div></header>
   <ul id="list"></ul>
-  <footer><div class="diffs"><span>DIFICULTAD</span><button data-d="facil">FÁCIL</button><button data-d="normal" class="on">NORMAL</button><button data-d="dificil">DIFÍCIL</button></div>↑ ↓ ELEGIR &nbsp;·&nbsp; ENTER JUGAR<br>LA BOLA AVANZA SOLA · SALTA (ESPACIO) · ECO (2º SALTO) · IMPULSO (SHIFT) · CAÍDA RÁPIDA (↓) · ONDA (C) · GOLPE (Z)<div id="gstats"></div></footer>
+  <footer><div class="diffs"><span>DIFICULTAD</span><button data-d="facil">FÁCIL</button><button data-d="normal" class="on">NORMAL</button><button data-d="dificil">DIFÍCIL</button></div>↑ ↓ ELEGIR &nbsp;·&nbsp; ENTER JUGAR &nbsp;·&nbsp; F PANTALLA COMPLETA<br>LA BOLA AVANZA SOLA · SALTA (ESPACIO) · ECO (2º SALTO) · IMPULSO (SHIFT) · CAÍDA RÁPIDA (↓) · ONDA (C) · GOLPE (Z)<div id="gstats"></div></footer>
 </div>
 
 <div id="import" class="layer panel">
@@ -183,7 +209,9 @@ input[type=range]{width:100%;accent-color:#fff}
     <textarea id="iLyrics" spellcheck="false" placeholder="[00:12.50] Primera línea de la canción&#10;[00:16.20] Segunda línea&#10;&#10;…o simplemente la letra, una línea por verso."></textarea>
     <div class="file" style="margin-top:8px"><button class="btn" id="iLrcBtn">CARGAR .LRC / .TXT</button><span id="iLrcName"></span></div>
     <input type="file" id="iLrc" accept=".lrc,.txt,text/plain" hidden>
-    <div class="note">Con tiempos <b>[mm:ss.xx]</b> (formato .lrc) el mapa queda sincronizado con la voz. Sin tiempos, las líneas se reparten a lo largo de la canción.</div>
+    <label for="iSync">AJUSTE DE SINCRONÍA <span id="iSyncLabel" style="color:#fff;letter-spacing:0">0.0 s · original</span></label>
+    <input id="iSync" type="range" min="-5000" max="5000" step="100" value="0" aria-label="Ajustar sincronía de letra hasta cinco segundos">
+    <div class="note">Si la letra aparece tarde, adelántala (−). Si aparece pronto, retrásala (+). Ajuste de ±5 s; también se lee el <b>[offset:...]</b> de archivos LRC. Con letra sin tiempos, el juego estima su posición a lo largo del audio.</div>
     <div class="err" id="iErr"></div>
     <div class="btns"><button class="btn pri" id="iPlay">CONSTRUIR Y JUGAR</button><button class="btn" id="iCancel">VOLVER</button></div>
   </div>
@@ -231,7 +259,7 @@ input[type=range]{width:100%;accent-color:#fff}
   <div><b>ESC / P</b><span>Pausa</span></div>
   <div><b>M</b><span>Silencio</span></div>
   </div>
-  <p class="note">Las letras mismas son las plataformas: aterriza sobre el borde superior de sus glifos para encenderlas y cantar. Los huecos entre palabras exigen saltar; las columnas brillantes de ruido son obstáculos: salta las del suelo y evita las que cuelgan del techo. Hay tramos en escalera, anillos y notas. El halo de la bola señala el pulso: saltar justo a tiempo da un impulso mayor. Salta para tomar el reloj 0.90× y ralentizar la canción 4,5 segundos. Tienes 3 vidas; al caer por tercera vez, la partida rebobina desde la caída hasta el inicio con un efecto de cinta.</p>
+  <p class="note">Las letras mismas son las plataformas: aterriza sobre el borde superior de sus glifos para encenderlas y cantar. Los huecos entre palabras exigen saltar; las columnas de ruido del suelo se saltan y las del techo se esquivan por abajo. Los espíritus cian se mueven al compás: espera una abertura, salta o usa impulso/onda. Recoger anillos y notas da puntos; una racha de 16 palabras encendidas te recompensa con un escudo. El halo de la bola señala el pulso: saltar justo a tiempo da un impulso mayor. Salta para tomar el reloj 0.90× y ralentizar la canción 4,5 segundos. Tienes 3 vidas; al caer por tercera vez, la partida rebobina desde la caída hasta el inicio con un efecto de cinta.</p>
   <div class="btns"><button class="btn pri" id="helpClose">A JUGAR</button></div></div>
 </div>
 <script>
@@ -453,11 +481,11 @@ function prepareSynth(def,fixedLines){
     lines:fixedLines||lines,duration:bar*barDur,v:Math.round(def.bpm/60*222)};
 }
 function parseLRC(txt){
-  const out=[];
+  const out=[],offsetMs=Number((txt.match(/\[offset\s*:\s*([+-]?\d+)\]/i)||[])[1])||0,offset=offsetMs/1000;
   for(const raw of txt.split(/\r?\n/)){
     const tags=[...raw.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!tags.length)continue;
     const text=raw.replace(/\[[^\]]*\]/g,'').replace(/<[^>]*>/g,'').trim();
-    for(const m of tags)out.push({t:(+m[1])*60+parseFloat(m[2].replace(':','.')),text});
+    for(const m of tags)out.push({t:Math.max(0,(+m[1])*60+parseFloat(m[2].replace(':','.'))+offset),text});
   }
   return out.length?out.filter(l=>l.text).sort((a,b)=>a.t-b.t):null;
 }
@@ -467,7 +495,7 @@ function markSections(lines){ // sin partitura: los versos que se repiten son el
   let v=0,prev='';lines.forEach(l=>{const ch=cnt[key(l.text)]>1;if(ch)l.section='CORO';else{if(prev!=='V')v++;l.section='VERSO '+v}prev=ch?'C':'V'});
   return lines;
 }
-function prepareCustom(title,lyrics,buffer){
+function prepareCustom(title,lyrics,buffer,offsetSec=0){
   const timed=parseLRC(lyrics);
   const plain=lyrics.split(/\r?\n/).map(s=>s.replace(/\[[^\]]*\]/g,'').trim());
   const real=plain.filter(Boolean);
@@ -476,6 +504,7 @@ function prepareCustom(title,lyrics,buffer){
     let lines=timed;
     if(!lines){const dur=buffer.duration,a=Math.max(2.5,dur*.07),b=dur*.95;let tot=0;const w=plain.map(s=>s?Math.max(10,s.length)+6:8);w.forEach(x=>tot+=x);
       let acc=0;lines=[];plain.forEach((s,i)=>{if(s)lines.push({t:a+(b-a)*acc/tot,text:s});acc+=w[i]})}
+    lines=lines.map(l=>({...l,t:Math.max(0,l.t+offsetSec)}));
     return{title,artist:'TU CANCIÓN · AUDIO',id:'custom',kind:'audio',buffer,lines:markSections(lines),duration:buffer.duration,v:380};
   }
   const P=['Am','F','C','G'];
@@ -537,6 +566,7 @@ function energyAt(an,t){if(!an||!an.en||!an.en.length||!isFinite(t))return .5;co
 const LEAD=2.1;            // segundos de antelación con que se escribe cada verso
 let R=BALLSET.size,GRAV=2500,JUMP=900,PRE=3.2;
 function segY(s,x){const y0=s.y0!==undefined?s.y0:s.y,y1=s.y1!==undefined?s.y1:s.y;const xx=x===undefined?s.x0:x;const k=s.x1>s.x0?clamp((xx-s.x0)/(s.x1-s.x0),0,1):0;return lerp(y0,y1,k)+(s.my?Math.sin(gt*s.mySp+s.ph)*s.amp:0)}
+function hazardY(h,t){return h.sweep?h.y+Math.sin(t*h.freq+h.phase)*h.amp:h.y}
 let LV=null,LV_end=0;
 function buildLevel(S){
   const v=Math.round(S.v*DIFF.vMul*1.2),GAP=.39*v*DIFF.gapMul,MAXGAP=.48*v*DIFF.gapMul,rnd=rng(hash(S.title)+7);
@@ -616,6 +646,11 @@ function buildLevel(S){
       else if(e>.3&&rnd()<.3*DIFF.hzMul){hazards.push({x,y:sg.y-150,h:50,e,ceil:1,hit:0,pass:0,tA:x/v-LEAD});x+=.4*v}
       else x+=.3*v}
     if(len>1.2*v&&rnd()<.3)pickups.push({x:sg.x0+len/2,y:sg.y-R-28,type:'shield',got:0})}
+  // Espíritus de fase: amenazas móviles que barren el puente al compás; el jugador puede esperar el hueco o saltar.
+  const bpm=clamp(S.an&&S.an.bpm||S.def&&S.def.bpm||100,60,190);
+  for(const sg of segs){if(sg.type!=='bridge'||sg.my)continue;const len=sg.x1-sg.x0;if(len<.45*v)continue;const x=sg.x0+len*(.4+rnd()*.2),e=E(x/v);
+    if(e<.3||rnd()>(.1+e*.16)*DIFF.hzMul||hazards.some(h=>Math.abs(h.x-x)<.72*v))continue;
+    hazards.push({x,y:segY(sg,x)-R-105,h:19,e,sweep:1,amp:48+e*35,freq:Math.PI*bpm/60*(.9+rnd()*.2),phase:rnd()*6.283,hit:0,pass:0,tA:x/v-LEAD})}
   for(const sg of segs){if(sg.type!=='text')continue;const len=sg.x1-sg.x0;if(len<.9*v)continue;const e=E((sg.x0+len/2)/v);const hx=sg.x0+len/2,hy=segY(sg,hx);
     if(e>.18&&rnd()<(.28+e*.48)*DIFF.hzMul)hazards.push({x:hx,y:hy,h:44+42*e,e,hit:0,pass:0,tA:sg.x0/v-LEAD});
     else if(e>.25&&rnd()<.28*DIFF.hzMul)hazards.push({x:hx,y:hy-145,h:48,e,ceil:1,hit:0,pass:0,tA:sg.x0/v-LEAD})}
@@ -668,7 +703,7 @@ const stats=store.get('pulso-stats')||{games:0,score:0,lit:0};
 function addScore(n){score+=Math.round(n*mult*(over?2:1)*DIFF.scoreMul)}
 function dash(){if(mode!=='play'||dashCd>0||ball.state==='asc')return;dashT=.5;dashCd=1.7;sfx('dash');burst(ball.x,ball.y,10,150,0);rings.push({x:ball.x,y:ball.y,life:0});cam.shake=Math.max(cam.shake,.15)}
 function pulseWave(){if(mode!=='play'||pulseCd>0)return;pulseCd=4.5;pulseT=.55;invulnT=Math.max(invulnT,.4);let count=0;
-  for(let i=Math.max(0,hzI-2);i<LV.hazards.length;i++){const h=LV.hazards[i];if(h.x>ball.x+240)break;if(h.x<ball.x-70||h.hit||h.pass)continue;const hy=h.ceil?h.y+h.h*.5:h.y-h.h*.5;
+  for(let i=Math.max(0,hzI-2);i<LV.hazards.length;i++){const h=LV.hazards[i];if(h.x>ball.x+240)break;if(h.x<ball.x-70||h.hit||h.pass)continue;const hy=h.sweep?hazardY(h,gt):(h.ceil?h.y+h.h*.5:h.y-h.h*.5);
     if(Math.hypot(h.x-ball.x,hy-ball.y)<240){h.pass=gt;count++;dodges++;addScore(180);burst(h.x,hy,9,150,25)}}
   if(!count)addScore(60);$('score').textContent=score.toLocaleString('es');rings.push({x:ball.x,y:ball.y,life:0});sfx('ring');flash=Math.max(flash,.18);cam.shake=Math.max(cam.shake,.24);toast(count?'ONDA · RUIDO DISUELTO +'+count*180:'ONDA · ESCUDO DE PULSO');updateAbil()}
 function slam(){if(mode!=='play'||ball.grounded||ball.state!=='run'||slamCd>0)return;slamCd=1.8;slamT=.42;slamPending=true;ball.vy=Math.max(ball.vy,1320);sfx('dash');cam.shake=Math.max(cam.shake,.24);toast('GOLPE VERTICAL')}
@@ -749,7 +784,12 @@ function shotTarget(){const s=cam.shot;let z=s.z*(1+Math.min(.12,cam.shotT*.018)
   const f=cam.flowGoal,vf=Math.abs(Math.sin(f)),sg=f<0?1:-1;ax=lerp(ax,.5+.07*sg,vf);ay=lerp(ay,.5+.25*sg,vf);z*=lerp(1,portrait?1.05:.74,vf*vf);
   return{z,ax,ay,r:s.r*(1-vf*.6)*(.45+cam.dyn)}}
 
-function segAt(x){for(let i=si;i<LV.segs.length&&i<si+3;i++){const s=LV.segs[i];if(x>=s.x0-8&&x<=s.x1+8)return s}return null}
+function segsAt(x){const out=[];for(let i=si;i<LV.segs.length&&LV.segs[i].x0<=x+8;i++){const s=LV.segs[i];if(x<=s.x1+8)out.push(s)}return out}
+function segAt(x){return segsAt(x)[0]||null}
+function landingSurface(surfaces,x,feet,nextFeet,grounded,stick){let surface=null,floorY=Infinity;
+  for(const s of surfaces){const y=segY(s,x),groundedContact=grounded&&Math.abs(feet-y)<=stick,crossed=feet<=y+18&&nextFeet>=y;
+    if((groundedContact||crossed)&&y<floorY){surface=s;floorY=y}}
+  return surface?{surface,floorY}:null}
 function burst(x,y,n,sp,up){for(let i=0;i<n&&parts.length<400;i++){const a=Math.random()*6.283,s=sp*(.3+Math.random());parts.push({x,y,vx:Math.cos(a)*s+LV.v*.25,vy:Math.sin(a)*s-(up||0),life:0,max:.4+Math.random()*.6,s:1.5+Math.random()*2})}}
 
 function scheduleSongAt(songT){
@@ -865,7 +905,7 @@ function update(t,dt){
   dashT=Math.max(0,dashT-dt);dashCd=Math.max(0,dashCd-dt);pulseT=Math.max(0,pulseT-dt);pulseCd=Math.max(0,pulseCd-dt);slamT=Math.max(0,slamT-dt);slamCd=Math.max(0,slamCd-dt);invulnT=Math.max(0,invulnT-dt);
   b.x=t*v+xBoost;b.spin+=dt*v/R;
   while(si<segs.length-1&&segs[si].x1<b.x-10)si++;
-  const seg=segAt(b.x);jumpBuf-=dt;
+  const supports=segsAt(b.x);let seg=supports[0]||null;jumpBuf-=dt;
   if(b.state==='asc'){b.vy+=(-520-b.vy)*Math.min(1,dt*2.5);b.y+=b.vy*dt}
   else if(b.state==='ghost'){
     b.ghostT+=dt;let tg=segs[si];if(tg.x1-b.x<.3*v&&segs[si+1])tg=segs[si+1];
@@ -873,12 +913,13 @@ function update(t,dt){
     if(b.ghostT>.75&&seg&&seg.x1-b.x>.3*v){b.state='run';b.vy=0;b.air=0;b.jumped=true;b.eco=false;b.grounded=false}
   }else{
     b.vy=Math.min(1900,b.vy+GRAV*dt*(fastFall?2.6:slamT>0?3.4:1));let ny=b.y+b.vy*dt,landed=false;
-    if(seg&&b.vy>=0){const floor=segY(seg,b.x),feet=b.y+R,top=floor-R;
-      if((b.grounded&&Math.abs(feet-floor)<=Math.max(42,F0*CAPR*1.8))||(feet<=floor+18&&ny+R>=floor)){ny=top;landed=true}}
+    if(b.vy>=0){const contact=landingSurface(supports,b.x,b.y+R,ny+R,b.grounded,Math.max(42,F0*CAPR*1.8));
+      // Barrido vertical sobre TODAS las superficies bajo la bola: evita atravesar letras incluso con caídas rápidas o plataformas solapadas.
+      if(contact){seg=contact.surface;ny=contact.floorY-R;landed=true}}
     if(landed){
       if(!b.grounded&&b.air>.12){cam.shake=Math.min(1,cam.shake+b.vy/2600*(.35+1.1*cam.dyn));rings.push({x:b.x,y:segY(seg,b.x),life:0});burst(b.x,segY(seg,b.x),5,90,60);sfx('land');
         if(b.air>.65){addScore(150);toast('VUELO LARGO +150',true)}}
-      if(slamPending){let cleared=0;for(const h of LV.hazards){if(h.x>b.x+220)break;if(!h.ceil&&!h.hit&&!h.pass&&Math.abs(h.x-b.x)<220){h.pass=t;cleared++;dodges++;addScore(160);burst(h.x,h.y-24,8,130,25)}}
+      if(slamPending){let cleared=0;for(const h of LV.hazards){if(h.x>b.x+220)break;if(!h.ceil&&!h.hit&&!h.pass&&Math.abs(h.x-b.x)<220){h.pass=t;cleared++;dodges++;addScore(160);burst(h.x,hazardY(h,t),8,130,25)}}
         slamPending=false;slamT=0;const sy=segY(seg,b.x);rings.push({x:b.x,y:sy,life:0});burst(b.x,sy,cleared?20:12,cleared?220:150,30);sfx('shield');cam.shake=Math.max(cam.shake,.38);flash=Math.max(flash,.12);toast(cleared?'GOLPE · RUIDO ROTO +'+cleared*160:'GOLPE · ATERRIZAJE PERFECTO');$('score').textContent=score.toLocaleString('es')}
       b.vy=0;b.grounded=true;b.air=0;b.jumped=false;b.eco=false;updateAbil();b.groundY=segY(seg,b.x);if(seg.type==='bridge'&&!seg.lit)seg.lit=t;
     }else{b.grounded=false;b.air+=dt}
@@ -905,6 +946,7 @@ function update(t,dt){
     const wx=clamp(b.x,w.x,w.floorX1||w.x+w.w),wf=(w.floorX1||w.x+w.w)-w.x,ground=lerp(w.floor0===undefined?w.y:w.floor0,w.floor1===undefined?w.y:w.floor1,wf>0?(wx-w.x)/wf:0);
     if(b.state==='run'&&b.grounded&&Math.abs((b.y+R)-ground)<22){
       w.lit=t;lit++;combo++;if(combo>maxCombo)maxCombo=combo;burst(b.x,ground,6,120,80);addScore(100+20*w.text.length);setMult();
+      if(combo===16&&!shield){shield=true;updateAbil();addScore(300);toast('RACHA 16 · ESCUDO DE RESONANCIA')}
       if(combo===20||combo===50||combo===100)toast('RACHA '+combo+' PERFECTA');
       if(w.midi&&bus){const S=LV.S;let st=Math.ceil((AC.currentTime-T0)/S.stepDur-.02);if(st<=lastVoiceStep)st=lastVoiceStep+1;lastVoiceStep=st;
         const nx=W_[wi],d=nx&&nx.line===w.line?clamp(nx.t-w.t,.12,.5):.6;voice(Math.max(AC.currentTime,T0+st*S.stepDur),w.midi,d)}
@@ -918,7 +960,7 @@ function update(t,dt){
   // --- ruido: esquivarlo suma, chocar rompe la racha
   const HZ=LV.hazards;while(hzI<HZ.length&&HZ[hzI].x<b.x-80){const h=HZ[hzI++];if(!h.hit&&!h.pass){h.pass=t;dodges++}}
   for(let i=hzI;i<HZ.length;i++){const h=HZ[i];if(h.x>b.x+80)break;if(h.hit||h.pass)continue;
-    const hitC=h.ceil?(b.y<h.y+h.h+R*.5):(b.y>h.y-h.h-R*.5),hy=h.ceil?h.y+h.h*.5:h.y-h.h*.5;
+    const hy=h.sweep?hazardY(h,t):(h.ceil?h.y+h.h*.5:h.y-h.h*.5),hitC=h.sweep?Math.abs(b.y-hy)<h.h+R*.7:(h.ceil?(b.y<h.y+h.h+R*.5):(b.y>h.y-h.h-R*.5));
     if(b.state==='run'&&Math.abs(b.x-h.x)<10+R*.6&&hitC&&dashT>0){
       h.pass=t;dodges++;addScore(200);burst(h.x,hy,14,220,40);rings.push({x:h.x,y:hy,life:0});sfx('dash');$('score').textContent=score.toLocaleString('es')}
     else if(b.state==='run'&&Math.abs(b.x-h.x)<10+R*.6&&hitC&&shield){
@@ -928,7 +970,7 @@ function update(t,dt){
       h.hit=t;hits++;combo=0;setMult();$('combo').textContent='';flash=Math.max(flash,.42);cam.shake=1;sfx('miss');burst(h.x,hy,16,200,40);
       if(infinite)invulnT=Math.max(invulnT,1.2);
       if(bus){const f=bus.filt.frequency,n=AC.currentTime;f.cancelScheduledValues(n);f.setValueAtTime(500,n);f.exponentialRampToValueAtTime(20000,n+.8)}}
-    else if(b.x>h.x+12){h.pass=t;dodges++;addScore(140);burst(h.x,h.ceil?h.y+h.h:h.y-h.h,5,90,30);$('score').textContent=score.toLocaleString('es')}}
+    else if(b.x>h.x+12){h.pass=t;dodges++;addScore(140);burst(h.x,h.sweep?hazardY(h,t):(h.ceil?h.y+h.h:h.y-h.h),5,90,30);$('score').textContent=score.toLocaleString('es')}}
   if(over)overTime+=dt;
   if(t>=-PRE&&t-lastReplaySample>=.08){lastReplaySample=t;replayFrames.push({t,x:b.x,y:b.y,rot:cam.rot,flow:cam.flow,zoom:cam.zoom,ax:cam.ax,ay:cam.ay,line:curLine,wi});if(replayFrames.length>12000)replayFrames.shift()}
   // --- final
@@ -972,6 +1014,12 @@ function sprite(w){
 function render(t){
   g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);
   const Z=base*cam.zE,ax=W*cam.ax+cam.sx,ay=H*cam.ay+cam.sy,rot=cam.rE,v=LV?LV.v:300;
+  // Ambiente neón reactivo: dos nebulosas de color respiran al ritmo y se desplazan suavemente.
+  const hue=(188+combo*4+Math.sin(t*.35)*18)%360,energy=.055+beat*.13+(mode==='menu'?.025:0);
+  const bgx=W*(.5+Math.sin(t*.19)*.28),bgy=H*(.48+Math.cos(t*.16)*.22),radius=Math.max(W,H)*.78;
+  let halo=g.createRadialGradient(bgx,bgy,0,bgx,bgy,radius);halo.addColorStop(0,`hsla(${hue},100%,55%,${energy})`);halo.addColorStop(.48,`hsla(${(hue+92)%360},100%,48%,${energy*.32})`);halo.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=halo;g.fillRect(0,0,W,H);
+  // Arcos orbitales en pantalla: el tempo se percibe incluso en los silencios del mapa.
+  if(mode==='play'&&SET.quality!=='baja'){g.save();g.translate(W*.5,H*.52);g.rotate(t*.08);g.globalCompositeOperation='lighter';for(let j=0;j<3;j++){const r=Math.min(W,H)*(.18+j*.095)+((t*32+j*38)%38);g.beginPath();g.ellipse(0,0,r,r*.34,0,.18+j*.5,2.35+j*.5);g.strokeStyle=`hsla(${(hue+j*48)%360},100%,72%,${.055+beat*.1})`;g.lineWidth=1+beat*1.5;g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
   // estrellas (paralaje)
   const D=Math.hypot(W,H)*1.25;g.translate(W/2,H/2);g.rotate(rot);g.fillStyle='#fff';
   for(let si2=0;si2<stars.length;si2++){const s=stars[si2];if(SET.quality==='baja'&&si2%3)continue;const px=((s.x*D-cam.x*base*s.f)%D+D)%D-D/2,py=((s.y*D-cam.y*base*s.f*.6)%D+D)%D-D/2,sz=(.8+s.f*3)*(1+beat*.5);
@@ -988,6 +1036,8 @@ function render(t){
   // onda del abismo: la señal de la música bajo el mapa
   if(tData){const wy=cam.y*.55+330;g.globalAlpha=.2+beat*.2;g.lineWidth=1.5/Z;g.beginPath();for(let i=0;i<=64;i++){const x=xmin+(xmax-xmin)*i/64,yy=wy+(tData[i*2]-128)/128*90;i?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}
   if(LV){
+    // Líneas de velocidad: aparecen al correr y se aceleran con la cámara y los beats.
+    if(SET.quality!=='baja'&&ball.state!=='asc'){g.save();g.lineCap='round';g.globalCompositeOperation='lighter';for(let k=0;k<11;k++){const cycle=460,phase=((t*(260+v*.45)+k*91)%cycle),yy=ball.y+(k-5)*Math.max(34,H*.055)/Z+Math.sin(t*2+k)*9/Z,x=ball.x-180/Z-phase/Z,len=(22+(k%4)*13+beat*55)/Z;g.globalAlpha=.035+beat*.12;g.strokeStyle=`hsla(${(hue+k*13)%360},100%,72%,1)`;g.lineWidth=(.7+(k%3)*.35)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-len,yy+(k%2?1:-1)*len*.08);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
     // puentes instrumentales
     for(let i=Math.max(0,si-6);i<LV.segs.length;i++){const s=LV.segs[i];if(s.x0>xmax)break;if(s.type!=='bridge'||s.x1<xmin)continue;
       const p=clamp((t-s.tA)/.6,0,1);if(p<=0)continue;const a=s.lit?1:.5,x0=Math.max(s.x0,xmin-50),x1=Math.min(s.x0+(s.x1-s.x0)*ease(p),xmax+50);if(x1<=x0)continue;
@@ -1021,6 +1071,8 @@ function render(t){
     for(let i=Math.max(0,hzI-2);i<LV.hazards.length;i++){const h=LV.hazards[i];if(h.x>xmax)break;if(h.x<xmin)continue;
       const a=clamp((t-h.tA)/.5,0,1);if(a<=0)continue;const dead=h.hit?clamp(1-(t-h.hit)/.5,0,1):1,al=a*(h.pass?.22:.75)*(h.hit?dead:1);
       if(al<=.01)continue;g.globalAlpha=al;const hh=h.h*(h.hit?dead:1);
+      if(h.sweep){const cy=hazardY(h,t),rr=hh;g.globalCompositeOperation='lighter';g.globalAlpha=al*.2;g.strokeStyle='#75f7ff';g.lineWidth=1/Z;g.setLineDash([4/Z,7/Z]);g.beginPath();g.moveTo(h.x,h.y-h.amp);g.lineTo(h.x,h.y+h.amp);g.stroke();g.setLineDash([]);
+        g.globalAlpha=al*.4;g.drawImage(glowSprite,h.x-rr*3,cy-rr*3,rr*6,rr*6);g.globalAlpha=al*.9;g.strokeStyle='#8ffaff';g.lineWidth=2/Z;g.beginPath();g.arc(h.x,cy,rr+7+beat*3,t*2,t*2+4.8);g.stroke();g.globalAlpha=al;g.fillStyle='#d9ffff';g.beginPath();g.arc(h.x,cy,rr,0,6.283);g.fill();g.globalAlpha=al*.75;g.fillStyle='#37dfff';g.beginPath();g.arc(h.x-rr*.3,cy-rr*.3,rr*.28,0,6.283);g.fill();g.globalCompositeOperation='source-over';continue}
       const y0=h.ceil?h.y:h.y-hh,y1=h.ceil?h.y+hh:h.y,mid=(y0+y1)*.5;
       // Obstáculo deliberadamente nítido: columna de ruido, núcleo blanco y remates para que se lea como algo que hay que esquivar.
       g.globalCompositeOperation='lighter';g.globalAlpha=al*.3*(1+beat);const gr2=hh*.72;
@@ -1042,9 +1094,9 @@ function render(t){
       g.globalAlpha=a;g.save();g.translate(o.x,yy);g.rotate(t*1.5);g.fillRect(-7,-7,14,14);g.restore();g.globalAlpha=a*.3;g.lineWidth=2;g.beginPath();g.arc(o.x,yy,20,0,6.283);g.stroke()}
     for(const o of LV.slowdowns){if(o.x>xmax)break;if(o.x<xmin||o.got||t<o.tA)continue;const a=clamp((t-o.tA)/.45,0,1),yy=o.y+Math.sin(t*2+o.x)*5,rr=24+beat*7;
       g.globalCompositeOperation='lighter';g.globalAlpha=a*.45;g.drawImage(glowSprite,o.x-rr*1.6,yy-rr*1.6,rr*3.2,rr*3.2);g.globalAlpha=a*.85;g.lineWidth=2.2;g.beginPath();g.arc(o.x,yy,rr,0,6.283);g.stroke();g.globalAlpha=a;g.save();g.translate(o.x,yy);g.rotate(Math.sin(t*2+o.x)*.12);g.beginPath();g.moveTo(-7,-10);g.lineTo(7,-10);g.lineTo(3,-3);g.lineTo(-3,3);g.lineTo(-7,10);g.lineTo(7,10);g.stroke();g.restore();g.globalCompositeOperation='source-over';g.globalAlpha=a;g.textAlign='center';g.textBaseline='middle';g.font=fontAt(9/Z);g.fillText('0.90×',o.x,yy+rr+10/Z)}
-    // anillos y chispas
-    g.lineWidth=2;for(const r of rings){const p=r.life/.5;g.globalAlpha=(1-p)*.7;g.beginPath();g.ellipse(r.x,r.y,10+p*70,3+p*16,0,0,6.283);g.stroke()}
-    for(const p of parts){g.globalAlpha=1-p.life/p.max;g.fillRect(p.x,p.y,p.s,p.s)}
+    // anillos y chispas con color que sigue el combo; cada impacto deja una onda más legible.
+    g.lineWidth=2;for(const r of rings){const p=r.life/.5;g.globalAlpha=(1-p)*(.55+beat*.25);g.strokeStyle=`hsla(${(hue+r.life*150)%360},100%,72%,1)`;g.beginPath();g.ellipse(r.x,r.y,10+p*88,3+p*23,0,0,6.283);g.stroke()}
+    for(const p of parts){const life=1-p.life/p.max;g.globalAlpha=life;g.fillStyle=`hsla(${(hue+p.life*85)%360},100%,${60+life*25}%,1)`;g.fillRect(p.x,p.y,p.s*(.5+life),p.s*(.5+life))}
     // estela + bola
     const ghost=ball.state==='ghost';
     g.globalCompositeOperation='lighter';g.lineCap='round';
@@ -1057,6 +1109,8 @@ function render(t){
     if(shield){g.globalAlpha=.8;g.lineWidth=2;g.beginPath();g.arc(ball.x,ball.y,R+9+Math.sin(t*4)*2,0,6.283);g.stroke()}
     if(ghost){g.globalAlpha=.4+.5*Math.sin(t*40);g.lineWidth=2;g.beginPath();g.arc(ball.x,ball.y,R,0,6.283);g.stroke()}
     else{g.globalAlpha=1;g.beginPath();g.arc(ball.x,ball.y,R,0,6.283);g.fill();g.save();g.translate(ball.x,ball.y);const sq=clamp(ball.vy/900,-.3,.3);g.scale(dashT>0?1.7:1+sq*.3,1-sq*.3);g.rotate(ball.spin);g.strokeStyle='#000';g.globalAlpha=.5;g.lineWidth=2;g.beginPath();g.arc(0,0,R-5,-.9,1.9);g.stroke();g.restore()}
+    // Corona cromática de la bola y órbita con rotación dinámica.
+    g.save();g.translate(ball.x,ball.y);g.rotate(-t*(1.2+beat*2));g.globalCompositeOperation='lighter';g.strokeStyle=`hsla(${hue},100%,72%,1)`;g.globalAlpha=ghost?.3:.34+beat*.34;g.lineWidth=(1.2+beat*1.6)/Z;g.beginPath();g.arc(0,0,R+5+beat*4,.15,2.15);g.stroke();g.strokeStyle=`hsla(${(hue+105)%360},100%,75%,1)`;g.globalAlpha=.22+beat*.25;g.beginPath();g.arc(0,0,R+9+beat*5,3.3,5.5);g.stroke();g.restore();g.globalCompositeOperation='source-over';
   }
   // postproceso: viñeta, grano, franjas de cine, destello
   g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.drawImage(vig,0,0,W,H);
@@ -1118,7 +1172,10 @@ function select(i){const n=SONGS.length+2;sel=(i+n)%n;[...$('list').children].fo
 function choose(){if(sel<SONGS.length){lastSongSel=sel;startGame(prepareSynth(SONGS[sel]))}else if(sel===SONGS.length)startInfinite();else{$('iErr').textContent='';$('import').classList.add('on')}}
 
 /* importar */
-let impFile=null;
+let impFile=null,lyricOffsetMs=clamp(Number(store.get('pulso-lyric-offset'))||0,-5000,5000);
+$('iSync').value=lyricOffsetMs;
+function updateSyncLabel(){const s=lyricOffsetMs/1000;$('iSyncLabel').textContent=s===0?'0.0 s · original':`${s>0?'+':''}${s.toFixed(1)} s · ${s<0?'adelantada':'retrasada'}`}
+$('iSync').oninput=e=>{lyricOffsetMs=+e.target.value;store.set('pulso-lyric-offset',lyricOffsetMs);updateSyncLabel()};updateSyncLabel();
 $('iAudioBtn').onclick=()=>$('iAudio').click();$('iLrcBtn').onclick=()=>$('iLrc').click();
 $('iAudio').onchange=e=>{impFile=e.target.files[0]||null;$('iAudioName').textContent=impFile?impFile.name:'sin audio: se genera una base instrumental';if(impFile&&!$('iTitle').value)$('iTitle').value=impFile.name.replace(/\.[^.]+$/,'').slice(0,40)};
 $('iLrc').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('iLrcName').textContent=f.name;$('iLyrics').value=await f.text();const m=/\[ti:([^\]]+)\]/i.exec($('iLyrics').value);if(m&&!$('iTitle').value)$('iTitle').value=m[1].trim().slice(0,40)};
@@ -1128,7 +1185,7 @@ $('iPlay').onclick=async()=>{
   try{initAudio();let buf=null;
     if(impFile){err.textContent='Leyendo audio…';const ab=await impFile.arrayBuffer();
       buf=await new Promise((ok,ko)=>{const p=AC.decodeAudioData(ab,ok,ko);if(p&&p.catch)p.catch(ko)}).catch(()=>{throw new Error('No se pudo leer ese audio. Prueba con MP3, OGG o WAV.')})}
-    const S=prepareCustom(($('iTitle').value.trim()||'Tu canción'),$('iLyrics').value,buf);err.textContent='';await startGame(S);
+    const S=prepareCustom(($('iTitle').value.trim()||'Tu canción'),$('iLyrics').value,buf,lyricOffsetMs/1000);err.textContent='';await startGame(S);
   }catch(ex){err.textContent=ex.message||String(ex)}
   btn.disabled=false;
 };
@@ -1141,11 +1198,14 @@ $('rNext').onclick=()=>{const i=SONGS.findIndex(d=>d.id===curSong.id);const nx=S
 $('bPause').onclick=()=>mode==='paused'?resume():pause();
 function mute(){muted=!muted;$('bMute').textContent=muted?'×':'♪';if(master)master.gain.setTargetAtTime(muted?0:SET.vol/100,AC.currentTime,.03)}
 $('bMute').onclick=mute;
+function toggleFull(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}}
+$('bFull').onclick=toggleFull;
 cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA/.test(e.target.tagName)){if(e.key==='Escape')$('import').classList.remove('on');return}
   const k=e.key;
   if(k==='m'||k==='M')mute();
+  if(k==='f'||k==='F')toggleFull();
   if(mode==='play'){
     if(k===' '||k==='ArrowUp'||k==='w'||k==='W'){e.preventDefault();if(!e.repeat)jump()}
     else if(k==='ArrowDown'||k==='s'||k==='S'){e.preventDefault();fastFall=true}
@@ -1185,5 +1245,5 @@ $('tSlam').addEventListener('pointerdown',e=>{e.preventDefault();slam()});
 applySet();if(!store.get('pulso-seen'))$('help').classList.add('on');
 renderList();setTimeout(async()=>{for(const d of SONGS)await getAnalysis(d)},400);lastNow=performance.now();requestAnimationFrame(frame);
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a61c05446bd2bce5',t:'MTc5NTg5NjY3Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a61c05446bd2bce5',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>

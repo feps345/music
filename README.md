@@ -1,0 +1,76 @@
+# PULSO — la letra es el mapa
+
+Juego musical de plataformas que corre **100% en el navegador**: la bola avanza sola, las letras de la canción son las plataformas y cada salto enciende la letra. Sin descargas, sin build, sin dependencias.
+
+- **6 canciones originales** sintetizadas en vivo con Web Audio (balada, synthwave, electro, rock, trap, ambiente)
+- **Modo Infinito** y **Tu canción**: importa tu audio (MP3/OGG/WAV/M4A) + letra `.lrc` o texto y el juego construye el nivel
+- **3 dificultades**, récords locales, ajustes de sonido/calidad/bola, pantalla completa (`F`)
+- Amenazas de estática y **espíritus móviles sincronizados con el tempo**; una racha de 16 palabras otorga un escudo
+- Funciona en **móvil y escritorio** (táctil + teclado)
+
+## Cómo jugar
+
+| Acción | Tecla / Toque |
+|---|---|
+| Saltar | `Espacio` / `↑` / toca la pantalla |
+| Eco (2º salto en el aire) | `Espacio` otra vez |
+| Impulso (atraviesa el ruido) | `Shift` / `X` |
+| Caída rápida | `↓` / `S` (mantener) |
+| Onda (deshace estática cercana) | `C` |
+| Golpe vertical (en el aire) | `Z` |
+| Pausa / Silencio / Pantalla completa | `Esc` / `M` / `F` |
+
+Aterriza sobre el borde superior de las letras para encenderlas y cantar. Salta en el pulso (halo) para ganar altura. Recoge el reloj `0.90×` para ralentizar la canción 4,5 s. Tienes 3 vidas.
+
+## Desplegar en Vercel
+
+Este repo es un **sitio estático**: `index.html` en la raíz, sin build. Vercel lo detecta solo.
+
+### Opción A — Importar el repo (recomendada)
+
+1. Sube este repo a GitHub.
+2. Entra a [vercel.com/new](https://vercel.com/new) → **Import Git Repository** → elige `music`.
+3. Framework Preset: **Other** · Build Command: *(vacío)* · Output Directory: *(vacío)*.
+4. **Deploy**. Tu URL será `https://music-xxx.vercel.app`.
+
+### Opción B — CLI
+
+```bash
+npm i -g vercel
+vercel --prod
+```
+
+### Opción C — Arrastrar y soltar
+
+En [vercel.com](https://vercel.com) → **Add New → Project** → arrastra la carpeta del repo.
+
+> `vercel.json` ya incluye cabeceras de seguridad y caché: `index.html` sin caché agresiva (para ver cambios al instante) y assets con caché de 1 día.
+
+## Desarrollo local
+
+```bash
+python3 -m http.server 8000
+# abre http://localhost:8000
+```
+
+O `npm run dev`. No hay dependencias que instalar.
+
+## Estructura
+
+```
+index.html            Juego completo (HTML + CSS + JS en un solo archivo)
+favicon.svg           Ícono
+manifest.webmanifest  PWA (instalable)
+vercel.json           Configuración de Vercel
+package.json          Solo scripts de desarrollo local
+```
+
+## Añadir una canción
+
+En `index.html`, busca `const SONGS=[...]` y copia un bloque: `bpm`, `style`, `sections` con `name`, `bars`, `layers`, `prog` y `lines` (`[compás, 'verso']`). Cada verso es una plataforma. Ver `STYLES` para los patrones de 16 pasos.
+
+Al importar audio puedes corregir el desfase de letras con el control de sincronía (±5 s); valores negativos adelantan y positivos retrasan. También se respeta el metadato estándar `[offset:+/-milisegundos]` de archivos LRC.
+
+## Licencia
+
+Uso libre para aprender y compartir. Las 6 canciones son originales generadas por código.
