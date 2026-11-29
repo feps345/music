@@ -154,7 +154,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 @media(pointer:coarse){#touch{display:flex}}
 .hbtn{border:1px solid #444;border-radius:50%;width:28px;height:28px;font:12px var(--mono);color:#bbb;margin-left:6px;vertical-align:middle}
 .hbtn:hover{background:#fff;color:#000}
-.diffs{display:flex;gap:6px;align-items:center;margin-bottom:12px;font:10px var(--mono);letter-spacing:.2em;color:#888}
+.diffs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font:10px var(--mono);letter-spacing:.2em;color:#888}
 .diffs button{border:1px solid #444;border-radius:20px;padding:6px 12px;font:700 10px var(--mono);letter-spacing:.15em;color:#aaa}
 .diffs button.on{background:#fff;color:#000;box-shadow:0 0 14px rgba(255,255,255,.6)}
 .setlab{display:block;font:10px var(--mono);letter-spacing:.22em;color:#999;margin:18px 0 8px;text-align:left}
@@ -195,7 +195,7 @@ input[type=range]{width:100%;accent-color:#fff}
 <div id="menu" class="layer on">
   <header><div><b>PULSO</b>LA LETRA ES EL MAPA</div><div><button class="hbtn" id="bHelp" title="Cómo jugar" aria-label="Cómo jugar">?</button><button class="hbtn" id="bSet" title="Ajustes" aria-label="Ajustes">⚙</button> ELIGE UNA CANCIÓN</div></header>
   <ul id="list"></ul>
-  <footer><div class="diffs"><span>DIFICULTAD</span><button data-d="facil">FÁCIL</button><button data-d="normal" class="on">NORMAL</button><button data-d="dificil">DIFÍCIL</button></div>↑ ↓ ELEGIR &nbsp;·&nbsp; ENTER JUGAR &nbsp;·&nbsp; F PANTALLA COMPLETA<br>LA BOLA AVANZA SOLA · SALTA (ESPACIO) · ECO (2º SALTO) · IMPULSO (SHIFT) · CAÍDA RÁPIDA (↓) · ONDA (C) · GOLPE (Z)<div id="gstats"></div></footer>
+  <footer><div class="diffs"><span>DIFICULTAD</span><button data-d="facil">FÁCIL</button><button data-d="normal" class="on">NORMAL</button><button data-d="dificil">DIFÍCIL</button><button data-d="extremo" title="Más velocidad y obstáculos · 1 vida">EXTREMO</button></div>↑ ↓ ELEGIR &nbsp;·&nbsp; ENTER JUGAR &nbsp;·&nbsp; F PANTALLA COMPLETA<br>LA BOLA AVANZA SOLA · SALTA (ESPACIO) · ECO (2º SALTO) · IMPULSO (SHIFT) · CAÍDA RÁPIDA (↓) · ONDA (C) · GOLPE (Z)<div id="gstats"></div></footer>
 </div>
 
 <div id="import" class="layer panel">
@@ -259,7 +259,7 @@ input[type=range]{width:100%;accent-color:#fff}
   <div><b>ESC / P</b><span>Pausa</span></div>
   <div><b>M</b><span>Silencio</span></div>
   </div>
-  <p class="note">Las letras mismas son las plataformas: aterriza sobre el borde superior para encenderlas y cantar. Los huecos exigen saltar; esquiva la estática y los espíritus cian móviles. Aterriza al pulso para hacer una racha rítmica: cada tercer aterrizaje perfecto recarga impulso, onda y golpe. Busca los tres potenciadores: escudo, imán de notas y recarga. Los anillos recuperan el eco; una racha de 16 palabras da escudo. El reloj 0.90× ralentiza la canción 4,5 segundos. Tienes 3 vidas; la tercera caída rebobina la partida.</p>
+  <p class="note">Las letras mismas son las plataformas: aterriza sobre el borde superior para encenderlas y cantar. Los huecos exigen saltar; esquiva la estática y los espíritus cian móviles. Aterriza al pulso para hacer una racha rítmica: cada tercer aterrizaje perfecto recarga impulso, onda y golpe. Busca los tres potenciadores: escudo, imán de notas y recarga. Los anillos recuperan el eco; una racha de 16 palabras da escudo. El reloj 0.90× ralentiza la canción 4,5 segundos. Tienes 3 vidas en Fácil/Normal/Difícil y solo 1 en Extremo; al perder la última, la partida rebobina.</p>
   <div class="btns"><button class="btn pri" id="helpClose">A JUGAR</button></div></div>
 </div>
 <script>
@@ -375,7 +375,7 @@ function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const best=store.get('pulso-best')||{};
-const DIFFS={facil:{vMul:.85,gapMul:.8,hzMul:.7,scoreMul:1,label:'FÁCIL'},normal:{vMul:1,gapMul:1,hzMul:1.35,scoreMul:1.5,label:'NORMAL'},dificil:{vMul:1.22,gapMul:1.3,hzMul:1.9,scoreMul:2,label:'DIFÍCIL'}};
+const DIFFS={facil:{vMul:.85,gapMul:.8,hzMul:.7,scoreMul:1,lives:3,label:'FÁCIL'},normal:{vMul:1,gapMul:1,hzMul:1.35,scoreMul:1.5,lives:3,label:'NORMAL'},dificil:{vMul:1.22,gapMul:1.3,hzMul:1.9,scoreMul:2,lives:3,label:'DIFÍCIL'},extremo:{vMul:1.36,gapMul:1.48,hzMul:2.15,scoreMul:2.7,lives:1,label:'EXTREMO'}};
 let diffKey=store.get('pulso-diff')||'normal';if(!DIFFS[diffKey])diffKey='normal';
 let DIFF=DIFFS[diffKey];
 const SET=Object.assign({vol:90,quality:'alta'},store.get('pulso-set')||{});
@@ -699,7 +699,7 @@ let enBucket=-1,starting=false,clockRef=-1,clockStall=0,perfClock=false,errShown
 let slowReal=0,slowDebt=0,rewindOsc=null,respawnCam=0;
 let si=0,wi=0,wLo=0,shotI=0,sectI=0,turnI=0,hzI=0,jumpBuf=0,lit=0,notes=0,combo=0,maxCombo=0,lastVoiceStep=-1,curLine=0,curSong=null,resultsAt=0;
 let score=0,mult=1,dodges=0,hits=0,ecos=0,over=0,overTime=0,shownToast={},lastPulseToast=-99;
-let infinite=false,lives=3,shield=false,magnetT=0,rhythmStreak=0,dashT=0,dashCd=0,pulseT=0,pulseCd=0,slamT=0,slamCd=0,slamPending=false,fastFall=false,invulnT=0,xBoost=0,lastSongSel=1,lastKaraoke='',lastAbil='',lastLives=-1;
+let infinite=false,lives=3,maxLives=3,shield=false,magnetT=0,rhythmStreak=0,dashT=0,dashCd=0,pulseT=0,pulseCd=0,slamT=0,slamCd=0,slamPending=false,fastFall=false,invulnT=0,xBoost=0,lastSongSel=1,lastKaraoke='',lastAbil='',lastLives=-1;
 let karaokeLine=-1,karaokeWi=-1;
 const stats=store.get('pulso-stats')||{games:0,score:0,lit:0};
 function addScore(n){score+=Math.round(n*mult*(over?2:1)*DIFF.scoreMul)}
@@ -713,7 +713,7 @@ function updateAbil(){const eco=ball.eco?'×':'✓',imp=dashCd>0?'…':'✓',wav
   const h='ECO '+eco+' · IMP '+imp+' · ONDA '+wave+' · GOLPE '+hit+' · 0.90× '+tempo+(shield?' · ESC':'')+(magnetT>0?' · IMÁN '+Math.ceil(magnetT)+'s':'');
   if(h!==lastAbil){lastAbil=h;$('abil').innerHTML=h}}
 function updateLives(){$('lives').style.display='block';
-  if(lives!==lastLives){lastLives=lives;$('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,3-lives))}}
+  if(lives!==lastLives){lastLives=lives;$('lives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,maxLives-lives))}}
 function updateKaraoke(){if(!LV||!LV.lines.length)return;const ln=LV.lines[curLine];if(!ln)return;
   if(curLine===karaokeLine&&wi===karaokeWi)return;karaokeLine=curLine;karaokeWi=wi;
   const toks=ln.text.split(/\s+/).filter(Boolean);let html='',k=0;
@@ -816,7 +816,7 @@ async function startGame(S,inf){
   for(const k of['menu','import','pause','results','death'])$(k).classList.remove('on');
   si=wi=wLo=shotI=sectI=turnI=hzI=0;lit=notes=combo=maxCombo=0;
   score=0;mult=1;dodges=hits=ecos=0;over=0;overTime=0;shownToast={};$('toasts').innerHTML='';$('hud').classList.remove('over');
-  lives=3;shield=false;magnetT=0;rhythmStreak=0;dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
+  maxLives=DIFF.lives||3;lives=maxLives;shield=false;magnetT=0;rhythmStreak=0;dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
   replayFrames.length=0;lastReplaySample=-Infinity;replayElapsed=0;replayLitTimes=[];replaySlowTimes=[];$('deathActions').style.display='none';
   $('score').textContent='0';$('mult').textContent='×1';$('mult').classList.remove('hi');$('abil').innerHTML='ECO <b>LISTO</b>';lastVoiceStep=-1;curLine=0;jumpBuf=0;flash=0;resultsAt=0;
   trail.length=parts.length=rings.length=0;
@@ -1275,7 +1275,7 @@ $('qSeg').onclick=e=>{if(e.target.dataset.q){SET.quality=e.target.dataset.q;stor
 $('sSeg').onclick=e=>{if(e.target.dataset.s){BALLSET.size=+e.target.dataset.s;R=BALLSET.size;store.set('pulso-ball',BALLSET);applySet()}};
 $('gSeg').onclick=e=>{if(e.target.dataset.g){BALLSET.glow=+e.target.dataset.g;store.set('pulso-ball',BALLSET);applySet()}};
 $('tSeg').onclick=e=>{if(e.target.dataset.t){BALLSET.trail=+e.target.dataset.t;store.set('pulso-ball',BALLSET);applySet()}};
-document.querySelector('.diffs').onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(!d)return;diffKey=d;DIFF=DIFFS[d];store.set('pulso-diff',d);applySet();toast('DIFICULTAD '+DIFF.label,true)};
+document.querySelector('.diffs').onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(!d)return;diffKey=d;DIFF=DIFFS[d];store.set('pulso-diff',d);applySet();toast(d==='extremo'?'EXTREMO · 1 VIDA · VELOCIDAD Y RUIDO +++':'DIFICULTAD '+DIFF.label,true)};
 $('bSet').onclick=()=>$('settings').classList.add('on');$('pSet').onclick=()=>$('settings').classList.add('on');
 $('setClose').onclick=()=>$('settings').classList.remove('on');
 $('setReset').onclick=()=>{for(const k of Object.keys(best))delete best[k];store.set('pulso-best',best);infBest.dist=0;infBest.score=0;store.set('pulso-inf',infBest);stats.games=0;stats.score=0;stats.lit=0;store.set('pulso-stats',stats);renderList();toast('RÉCORDS BORRADOS',true)};
