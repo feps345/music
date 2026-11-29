@@ -2,10 +2,10 @@
 
 Juego musical de plataformas que corre **100% en el navegador**: la bola avanza sola, las letras de la canción son las plataformas y cada salto enciende la letra. Sin descargas ni dependencias; el build solo copia los archivos estáticos a `public/` para Vercel.
 
-- **6 canciones originales** sintetizadas en vivo con Web Audio (balada, synthwave, electro, rock, trap, ambiente)
+- **Una canción original predeterminada** sintetizada en vivo con Web Audio; el menú conserva solo esa canción, modo Infinito y «Tu canción»
 - **Modo Infinito** y **Tu canción**: importa audio + letra `.lrc` o texto; sincronía automática y canciones guardadas en el menú (solo en este navegador)
 - **4 dificultades**: Extremo sube velocidad, huecos y obstáculos, y deja 1 vida; récords locales y ajustes de sonido/calidad/bola
-- Amenazas de estática y **espíritus móviles sincronizados con el tempo**; aterrizajes perfectos en racha recargan habilidades
+- Columnas de estática, **láseres pulsantes**, espíritus móviles y letras-plataforma que se quiebran; aterrizajes perfectos recargan habilidades
 - Potenciadores de **escudo, imán de notas y recarga**, además de anillos, relojes y saltos al pulso
 - Funciona en **móvil y escritorio** (táctil + teclado)
 
@@ -75,4 +75,4 @@ La sincronía es automática y no editable durante la partida: se usan los tiemp
 
 ## Licencia
 
-Uso libre para aprender y compartir. Las 6 canciones son originales generadas por código.
+Uso libre para aprender y compartir. La canción predeterminada es original y generada por código.
