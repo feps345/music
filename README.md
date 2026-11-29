@@ -5,8 +5,8 @@ Juego musical de plataformas que corre **100% en el navegador**: la bola avanza 
 - **Una canción original predeterminada** sintetizada en vivo con Web Audio; el menú conserva solo esa canción, modo Infinito y «Tu canción»
 - **Modo Infinito** y **Tu canción**: importa audio + letra `.lrc` o texto; sincronía automática y canciones guardadas en el menú (solo en este navegador)
 - **4 dificultades**: Extremo sube velocidad, huecos y obstáculos, y deja 1 vida; récords locales y ajustes de sonido/calidad/bola
-- Columnas de estática, **láseres pulsantes**, espíritus móviles y letras-plataforma que se quiebran; aterrizajes perfectos recargan habilidades
-- Potenciadores de **escudo, imán de notas y recarga**, además de anillos, relojes y saltos al pulso
+- Columnas de estática, **láseres pulsantes**, espíritus móviles y letras-plataforma que se quiebran; los obstáculos dañan y quitan vidas
+- Potenciadores de **escudo, imán de notas, recarga y rebobinado manual de 3 segundos**, además de anillos, relojes y saltos al pulso
 - Funciona en **móvil y escritorio** (táctil + teclado)
 
 ## Cómo jugar
@@ -15,13 +15,14 @@ Juego musical de plataformas que corre **100% en el navegador**: la bola avanza 
 |---|---|
 | Saltar | `Espacio` / `↑` / toca la pantalla |
 | Eco (2º salto en el aire) | `Espacio` otra vez |
-| Impulso (atraviesa el ruido) | `Shift` / `X` |
+| Dash (acelera hacia delante y atraviesa obstáculos por 0,5 s) | `Shift` / `X` |
+| Rebobinar 3 segundos (tras recoger el potenciador) | `R` / botón `REV 3s` |
 | Caída rápida | `↓` / `S` (mantener) |
 | Onda (deshace estática cercana) | `C` |
 | Golpe vertical (en el aire) | `Z` |
 | Pausa / Silencio / Pantalla completa | `Esc` / `M` / `F` |
 
-Aterriza sobre el borde superior de las letras para encenderlas y cantar. Salta y aterriza en el pulso para sumar puntos; cada tercer aterrizaje perfecto recarga impulso, onda y golpe. Busca escudos, imanes de notas y recargas. Recoge el reloj `0.90×` para ralentizar la canción 4,5 s. Tienes 3 vidas.
+Aterriza sobre el borde superior de las letras para encenderlas y cantar. Salta y aterriza en el pulso para sumar puntos; cada tercer aterrizaje perfecto recarga impulso, onda y golpe. Busca escudos, imanes de notas, recargas y el potenciador violeta de rebobinado; este añade una carga que debes activar con `R` (o el botón táctil) y vuelve a un estado de hace 3 segundos. Chocar con un obstáculo consume una vida; el dash puede atravesarlo durante su breve impulso. Recoge el reloj `0.90×` para ralentizar la canción 4,5 s. Tienes 3 vidas.
 
 ## Desplegar en Vercel
 
