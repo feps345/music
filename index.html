@@ -359,9 +359,9 @@ const F0=58, fontAt=px=>`800 ${px}px "Helvetica Neue",Helvetica,Arial,sans-serif
 const mctx=document.createElement('canvas').getContext('2d');
 mctx.font=fontAt(100);const CAPR=(mctx.measureText('H').actualBoundingBoxAscent||72)/100;
 function backdropKey(text){const compact=String(text||'').replace(/\s+/g,'');if(/[\u3040-\u30ff\u3400-\u9fff]/.test(compact))return Array.from(compact).slice(0,2).join('');return String(text||'').split(/\s+/).reduce((a,b)=>b.length>a.length?b:a,'')}
+function nextInvertedHeading(cur){if(Math.abs(Math.abs(cur)-Math.PI/2)<.2)return cur<0?-Math.PI:Math.PI;if(Math.abs(Math.abs(cur)-Math.PI)<.2)return 0;return null}
 function textMetrics(s,px){mctx.font=fontAt(px);const m=mctx.measureText(s);return{width:m.width||px*.8,ascent:m.actualBoundingBoxAscent||px*.8,descent:m.actualBoundingBoxDescent||px*.12}}
-function decoyWordsFor(lyrics){if(/[\u3040-\u30ff\u3400-\u9fff]/.test(lyrics))return['幻','嘘','偽り','影','残響','虚像'];if(/[áéíóúñ¿¡]/i.test(lyrics)||/\b(el|la|de|que|y|en|por|mi|tu|con|una|un)\b/i.test(lyrics))return['ECO','SOMBRA','VACÍO','MENTIRA','FALSO','OLVIDO'];return['SHADOW','ECHO','VOID','LIE','GHOST','FADE']}
-function chooseDecoyWord(lyrics,random=Math.random){const pool=decoyWordsFor(lyrics).filter(w=>!lyrics.toUpperCase().includes(w.toUpperCase())),choices=pool.length?pool:decoyWordsFor(lyrics);return choices[Math.floor(random()*choices.length)]||'FALSE'}
+function lyricTrapToken(words,targetT,random=Math.random){const pool=words.filter(w=>String(w.text||'').trim().length>1&&Math.abs(w.t-targetT)>6);if(!pool.length)return null;const source=pool[Math.floor(random()*pool.length)],chars=Array.from(source.text.trim()),cjk=/[\u3040-\u30ff\u3400-\u9fff]/.test(source.text),len=Math.min(cjk?3:6,chars.length),start=Math.floor(random()*Math.max(1,chars.length-len+1));return{text:chars.slice(start,start+len).join(''),sourceT:source.t}}
 function textW(s,px){return textMetrics(s,px).width}
 
 /* ===================================================================== audio */
@@ -631,12 +631,13 @@ function buildLevel(S){
     for(let k=0;k<3;k++){const x=x0+(x1-x0)*(.17+k*.33);orbs.push({x,y:y-R-27,type:'route',routeId:id,got:0})}
   }
   segs.sort((a,b)=>a.x0-b.x0);
-  // Plataformas señuelo: palabras verosímiles que no pertenecen a la letra; aterrizar rompe combo y la plataforma se hunde.
-  const allLyricText=L.map(l=>l.text).join(' ');
-  let decoySpawned=false,decoyCount=0;for(const sg of segs.slice())if(sg.type==='bridge'&&!sg.my&&sg.x0/v>1.8&&sg.x1-sg.x0>.55*v&&(!decoySpawned||decoyCount<4&&rnd()>.88)){
-    const F=F0*.68,token=chooseDecoyWord(allLyricText,rnd),m=textMetrics(token,F),w=m.width,x=sg.x0+(sg.x1-sg.x0-w)*.5;if(w<32||x<sg.x0+10||x+w>sg.x1-10)continue;
-    if(segs.some(s=>s.type==='branch'&&x<s.x1&&x+w>s.x0))continue;
-    const y=segY(sg,x+w*.5)-R-92,word={text:token,x,w,y,F,ascent:m.ascent,descent:m.descent,glyphH:m.ascent+m.descent,t:x/v,line:-1,lit:0,miss:false,sprite:null,kin:0,e:.25,ord:0,seed:rnd(),a:0,fragile:true,tA:x/v-LEAD,dur:.35};
+  // Señuelos: fragmentos auténticos de la letra, desplazados a huecos reales; al pisarlos se abre el suelo bajo el jugador.
+  const pathForTraps=segs.filter(s=>s.type==='bridge'||s.type==='text').sort((a,b)=>a.x0-b.x0);let decoySpawned=false,decoyCount=0;
+  for(let i=0;i<pathForTraps.length-1;i++){const a=pathForTraps[i],b=pathForTraps[i+1],gap=b.x0-a.x1;if(gap<.27*v||gap>.82*v)continue;
+    const targetT=(a.x1+b.x0)*.5/v;if(targetT<2.2||decoySpawned&&(decoyCount>=4||rnd()<.88))continue;
+    const trap=lyricTrapToken(words,targetT,rnd);if(!trap)continue;const F=F0*.48,token=trap.text,m=textMetrics(token,F),w=m.width;if(w<24||gap<w+22)continue;
+    const x=(a.x1+b.x0-w)*.5;if(segs.some(s=>s.type==='branch'&&x<s.x1&&x+w>s.x0))continue;
+    const ay=a.y1!==undefined?a.y1:a.y,by=b.y0!==undefined?b.y0:b.y,y=lerp(ay,by,.5)-R-92,word={text:token,x,w,y,F,ascent:m.ascent,descent:m.descent,glyphH:m.ascent+m.descent,t:x/v,line:-1,lit:0,miss:false,sprite:null,kin:0,e:.25,ord:0,seed:rnd(),a:0,fragile:true,sourceT:trap.sourceT,tA:x/v-LEAD,dur:.35};
     const platform={x0:x,x1:x+w,y,y0:y,y1:y,type:'fake',lit:0,tA:word.tA,fragile:1,word};word.platform=platform;fakeWords.push(word);segs.push(platform);decoySpawned=true;decoyCount++
   }
   segs.sort((a,b)=>a.x0-b.x0);
@@ -685,18 +686,20 @@ function buildLevel(S){
     c++});
   bridgesLong.forEach(t=>{if(t>0)shots.push({t:t+.2,name:'drift'})});
   shots.sort((a,b)=>a.t-b.t);
-  // Giros del mapa: la letra pasa de horizontal a diagonal o a vertical cuando la música sube.
-  const UP=-Math.PI/2,DN=Math.PI/2,LAB=a=>a===0?'HORIZONTAL →':a===UP?'VERTICAL ↑':a===DN?'VERTICAL ↓':a<0?'SUBIDA ↗':'BAJADA ↘';
-  let turns=[],cur=0,lastT=-99,flip=1,vert=0;
+  // Cada inversión completa sigue a un tramo vertical: horizontal normal → vertical → media vuelta → horizontal invertido.
+  const UP=-Math.PI/2,DN=Math.PI/2,LAB=a=>a===0?'HORIZONTAL →':a===UP?'VERTICAL ↑':a===DN?'VERTICAL ↓':Math.abs(Math.abs(a)-Math.PI)<.1?'HORIZONTAL ←':a<0?'SUBIDA ↗':'BAJADA ↘';
+  let turns=[],cur=0,lastT=-99,flip=1,vert=0,firstVertical=null,inverted=false;
   lines.forEach((ln,i)=>{if(i<2||i>lines.length-2)return;const e=ln.e,p=lines[i-1],newSec=ln.section!==p.section,rise=e-p.e;
-    if(ln.t-lastT<(cur?4.6+2*(1-e):6.5-3*e))return;let a=null;
-    if(cur)a=e>.8&&Math.abs(cur)>1&&rnd()<.5?(cur<0?.42:-.5):0;
-    else if(e>.6&&(newSec||rise>.06||rnd()<.4)){a=flip>0?UP:DN;flip=-flip;vert++}
+    if(ln.t-lastT<(cur?4.6+2*(1-e):6.5-3*e))return;let a=null;const continuation=nextInvertedHeading(cur);
+    if(continuation!==null){a=continuation;if(Math.abs(a)>3)inverted=true}
+    else if(cur)a=e>.8&&Math.abs(cur)>1&&rnd()<.5?(cur<0?.42:-.5):0;
+    else if(e>.6&&(newSec||rise>.06||rnd()<.4)){a=flip>0?UP:DN;flip=-flip;vert++;if(!firstVertical)firstVertical={t:ln.t,a}}
     else if(e>.36&&(newSec||rnd()<.35))a=rnd()<.5?-.5:.42;
     if(a===null)return;turns.push({t:ln.t-.38,a,label:LAB(a)});cur=a;lastT=ln.t});
-  if(!vert&&lines.length>=5){ // toda canción gira al menos una vez: en su punto más intenso
+  if(vert&&!inverted&&firstVertical){const next=lines.find(ln=>ln.t>firstVertical.t+3.8);if(next){const a=firstVertical.a<0?-Math.PI:Math.PI;turns.push({t:next.t-.38,a,label:LAB(a)});cur=a;inverted=true}}
+  if(!vert&&lines.length>=5){ // garantiza la secuencia vertical y luego media vuelta en el pico de energía
     let pk=2;for(let i=2;i<lines.length-2;i++)if(lines[i].e>lines[pk].e)pk=i;const t0=lines[pk].t-.38,t1=lines[Math.min(lines.length-1,pk+2)].t-.38;
-    turns=turns.filter(x=>x.t<t0-3||x.t>t1+3);turns.push({t:t0,a:UP,label:LAB(UP)},{t:t1,a:0,label:LAB(0)});cur=0}
+    turns=turns.filter(x=>x.t<t0-3||x.t>t1+3);turns.push({t:t0,a:UP,label:LAB(UP)},{t:t1,a:-Math.PI,label:LAB(-Math.PI)});cur=-Math.PI}
   if(cur&&lines.length)turns.push({t:lines[lines.length-1].t-.38,a:0,label:LAB(0)});
   turns.push({t:-PRE,a:0,label:''});turns.sort((a,b)=>a.t-b.t);
   orbs.sort((a,b)=>a.x-b.x);ringsA.sort((a,b)=>a.x-b.x);slowdowns.sort((a,b)=>a.x-b.x);

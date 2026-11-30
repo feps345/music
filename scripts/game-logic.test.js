@@ -23,9 +23,22 @@ test('Japanese parallax uses a short glyph instead of duplicating a whole lyric 
   assert.ok(html.includes('key:backdropKey(ln.text)'));
 });
 
+test('map rotation continues from vertical into a 180-degree reversed horizontal run', () => {
+  const from = html.indexOf('function nextInvertedHeading(');
+  const to = html.indexOf('function textMetrics(', from);
+  const state = { Math };
+  vm.runInNewContext(html.slice(from, to), state);
+  assert.equal(state.nextInvertedHeading(-Math.PI / 2), -Math.PI);
+  assert.equal(state.nextInvertedHeading(Math.PI / 2), Math.PI);
+  assert.equal(state.nextInvertedHeading(Math.PI), 0);
+  assert.equal(state.nextInvertedHeading(0), null);
+  assert.ok(html.includes('continuation=nextInvertedHeading(cur)'));
+  assert.ok(html.includes("'HORIZONTAL ←'"));
+});
+
 test('glyph geometry uses actual ascent and descent for CJK text', () => {
   const from = html.indexOf('function textMetrics(');
-  const to = html.indexOf('function decoyWordsFor(', from);
+  const to = html.indexOf('function lyricTrapToken(', from);
   const state = {
     fontAt: px => `font ${px}`,
     mctx: { font: '', measureText: text => ({ width: text.length * 40,
@@ -44,17 +57,24 @@ test('glyph geometry uses actual ascent and descent for CJK text', () => {
   assert.match(html, /floor0=word\.y,endX=x\+w\*ca/);
 });
 
-test('decoy platforms use plausible words in the lyric script and stay out of lyric scoring', () => {
-  const from = html.indexOf('function decoyWordsFor(');
+test('false platforms reuse real lyric fragments but place them far from their sung time', () => {
+  const from = html.indexOf('function lyricTrapToken(');
   const to = html.indexOf('function textW(', from);
   const state = {};
   vm.runInNewContext(html.slice(from, to), state);
-  assert.match(state.chooseDecoyWord('星が夜に光る', () => 0), /[\u3040-\u30ff\u3400-\u9fff]/);
-  assert.equal(state.chooseDecoyWord('I see a shadow', () => 0), 'ECHO');
-  assert.equal(state.chooseDecoyWord('la noche de la canción', () => 0), 'ECO');
+  const japaneseWords = [{ text: '豪華なシャンデリア', t: 2 }, { text: '裏腹に', t: 24 }];
+  const jpTrap = state.lyricTrapToken(japaneseWords, 12, () => 0);
+  assert.equal(jpTrap.text, '豪華な');
+  assert.equal(jpTrap.sourceT, 2);
+  assert.ok(Math.abs(jpTrap.sourceT - 12) > 6);
+  const englishTrap = state.lyricTrapToken([{ text: 'shadow', t: 1 }, { text: 'fall', t: 23 }], 12, () => 0);
+  assert.equal(englishTrap.text, 'shadow');
   assert.ok(html.includes('fakeWords.push(word)'));
-  assert.match(html, /sg\.x1-sg\.x0>\.55\*v/);
-  assert.match(html, /sg\.x1-sg\.x0>\.52\*v/);
+  assert.match(html, /trap=lyricTrapToken\(words,targetT,rnd\)/);
+  assert.match(html, /pathForTraps=segs\.filter\(s=>s\.type==='bridge'\|\|s\.type==='text'\)/);
+  assert.match(html, /gap<\.27\*v\|\|gap>\.82\*v/);
+  assert.match(html, /const x=\(a\.x1\+b\.x0-w\)\*\.5/);
+  assert.match(html, /x0:x,x1:x\+w,y,y0:y,y1:y,type:'fake'/);
   assert.match(html, /seg\.type==='fake'&&seg\.breakAt===undefined/);
   assert.match(html, /PALABRA FALSA · ¡SALTA!/);
   assert.match(html, /seg\.type!=='fake'&&beatDist<\.105/);
