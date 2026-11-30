@@ -7,6 +7,9 @@ Juego musical de plataformas que corre **100% en el navegador**: la bola avanza 
 - **4 dificultades**: Extremo sube velocidad, huecos y obstáculos, y deja 1 vida; récords locales y ajustes de sonido/calidad/bola
 - Columnas de estática, **láseres pulsantes**, espíritus móviles y letras-plataforma que se quiebran; los obstáculos dañan y quitan vidas
 - Potenciadores de **escudo, imán de notas, recarga y rebobinado manual de 3 segundos**, además de anillos, relojes y saltos al pulso
+- **Resonancia:** aterrizajes perfectos y casi-choques cargan el medidor; al llenarlo, el dash obtiene una fase más larga
+- El karaoke sigue las marcas `.LRC` y el reloj del audio; letras sin tiempos usan una estimación aproximada por palabras, sílabas, pausas y transitorios de energía del audio (sin separación de voz)
+- Render optimizado por rango visible, con snapshots compactos para el rebobinado
 - Funciona en **móvil y escritorio** (táctil + teclado)
 
 ## Cómo jugar
@@ -15,14 +18,14 @@ Juego musical de plataformas que corre **100% en el navegador**: la bola avanza 
 |---|---|
 | Saltar | `Espacio` / `↑` / toca la pantalla |
 | Eco (2º salto en el aire) | `Espacio` otra vez |
-| Dash (acelera hacia delante y atraviesa obstáculos por 0,5 s) | `Shift` / `X` |
+| Dash de fase (atraviesa obstáculos; con resonancia dura más) | `Shift` / `X` |
 | Rebobinar 3 segundos (tras recoger el potenciador) | `R` / botón `REV 3s` |
 | Caída rápida | `↓` / `S` (mantener) |
 | Onda (deshace estática cercana) | `C` |
 | Golpe vertical (en el aire) | `Z` |
 | Pausa / Silencio / Pantalla completa | `Esc` / `M` / `F` |
 
-Aterriza sobre el borde superior de las letras para encenderlas y cantar. Salta y aterriza en el pulso para sumar puntos; cada tercer aterrizaje perfecto recarga impulso, onda y golpe. Busca escudos, imanes de notas, recargas y el potenciador violeta de rebobinado; este añade una carga que debes activar con `R` (o el botón táctil) y vuelve a un estado de hace 3 segundos. Chocar con un obstáculo consume una vida; el dash puede atravesarlo durante su breve impulso. Recoge el reloj `0.90×` para ralentizar la canción 4,5 s. Tienes 3 vidas.
+Aterriza sobre el borde superior de las letras para encenderlas y cantar. El karaoke avanza con el reloj del audio, no solo cuando tocas las plataformas. Aterriza en el pulso o esquiva un obstáculo por poco para cargar resonancia; al 100%, `Shift`/`X` activa un dash de fase más largo. Cada tercer aterrizaje perfecto también recarga dash, onda y golpe. El potenciador violeta añade una carga de rebobinado que activas con `R` (o el botón táctil) y restaura el estado de hace 3 segundos. Chocar con un obstáculo consume una vida. Recoge el reloj `0.90×` para ralentizar la canción 4,5 s. Tienes 3 vidas.
 
 ## Desplegar en Vercel
 
@@ -55,7 +58,7 @@ python3 -m http.server 8000
 # abre http://localhost:8000
 ```
 
-O `npm run dev`. No hay dependencias que instalar.
+O `npm run dev`. No hay dependencias que instalar. Ejecuta `npm test` para las pruebas de parsing LRC, estimación automática, búsquedas espaciales y karaoke guiado por el reloj de audio.
 
 ## Estructura
 

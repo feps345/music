@@ -1,0 +1,141 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const from = html.indexOf('function parseLRC(');
+const to = html.indexOf('function markSections(', from);
+assert.ok(from >= 0 && to > from, 'pure lyric/sorting helpers must remain extractable');
+const logic = {};
+vm.runInNewContext(html.slice(from, to), logic);
+
+const pairs = rows => Array.from(rows, row => [row.t, row.text]);
+
+test('LRC parser supports offsets, repeated tags, decimals and inline karaoke markup', () => {
+  const rows = logic.parseLRC('[ar:Demo]\n[offset:-250]\n[00:01.25][00:03.5] Hola <00:01.80> mundo\n[00:04:005]Fin');
+  assert.deepEqual(pairs(rows), [[1, 'Hola mundo'], [3.25, 'Hola mundo'], [3.755, 'Fin']]);
+});
+
+test('LRC parser merges near-simultaneous repeated timestamps with different lyrics', () => {
+  const parsed = logic.parseLRC('[00:03.000]one\n[00:03.002]two');
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].text, 'one two');
+});
+
+test('LRC parser ignores metadata and empty lines and removes duplicate entries', () => {
+  const rows = logic.parseLRC('[ti:Título]\n[00:01.00]\n[00:01.00]Verso\n[00:01.00]Verso');
+  assert.deepEqual(pairs(rows), [[1, 'Verso']]);
+  assert.equal(logic.parseLRC('[ar:Artista]\ntexto sin marcas'), null);
+});
+
+test('plain-lyric estimation is ordered, weighted, and stays inside the audio duration', () => {
+  const rows = logic.estimateLineTimes(['Inicio', '', 'una línea con muchas palabras para cantar', 'Final.'], 90);
+  const times = Array.from(rows, row => row.t);
+  assert.equal(rows.length, 3);
+  assert.ok(times[0] >= 0 && times[0] < times[1] && times[1] < times[2]);
+  assert.ok(times.at(-1) < 90);
+  const short = logic.estimateLineTimes(['A', 'B'], 1);
+  assert.ok(Array.from(short, row => row.t).every(t => t >= 0 && t < 1));
+});
+
+test('audio envelope onsets refine text-weighted lyric estimates', () => {
+  const samples = new Float32Array(12000).fill(0.04);
+  for (let i = 6200; i < 6320; i++) samples[i] = 0.9;
+  const audioBuffer = { numberOfChannels: 1, length: samples.length, sampleRate: 1000, duration: 12, getChannelData: () => samples };
+  const state = { clamp: (x, lo, hi) => Math.max(lo, Math.min(hi, x)) };
+  const from = html.indexOf('function estimateLineTimes(');
+  const to = html.indexOf('function lowerBoundX(', from);
+  vm.runInNewContext(html.slice(from, to), state);
+  const textOnly = state.estimateLineTimes(['A', 'B', 'C', 'D'], 12);
+  const analyzed = state.estimateLineTimes(['A', 'B', 'C', 'D'], 12, audioBuffer);
+  assert.ok(analyzed[2].t > textOnly[2].t, `${analyzed[2].t} should move toward the transient after ${textOnly[2].t}`);
+  assert.ok(analyzed.every((row, i) => row.t >= 0 && (!i || row.t > analyzed[i - 1].t)));
+});
+
+test('binary searches start at the first visible object and latest active lyric line', () => {
+  const objects = [{ x: 2 }, { x: 5 }, { x: 9 }, { x: 12 }];
+  const lines = [{ t: 0 }, { t: 3.5 }, { t: 8 }];
+  assert.equal(logic.lowerBoundX(objects, 6), 2);
+  assert.equal(logic.lowerBoundX(objects, 20), objects.length);
+  assert.equal(logic.upperBoundT(lines, 5), 2);
+  assert.equal(logic.upperBoundT(lines, -1), 0);
+});
+
+test('master audio clock compensates output latency with a bounded fallback', () => {
+  const from = html.indexOf('function audioClockNow(');
+  const to = html.indexOf('function scheduleSongAt(', from);
+  const state = { AC: { currentTime: 10, outputLatency: 0.06, baseLatency: 0.03 }, clamp: (x, lo, hi) => Math.max(lo, Math.min(hi, x)) };
+  vm.runInNewContext(html.slice(from, to), state);
+  assert.equal(state.audioClockNow(), 9.94);
+  state.AC.outputLatency = 1;
+  assert.equal(state.audioClockNow(), 9.85);
+  state.AC = null;
+  assert.equal(state.audioClockNow(), 0);
+});
+
+test('imported lyric text is escaped before entering the karaoke markup', () => {
+  const from = html.indexOf('function escapeHTML(');
+  const to = html.indexOf('function updateKaraoke(', from);
+  const state = {};
+  vm.runInNewContext(html.slice(from, to), state);
+  assert.equal(state.escapeHTML('<img src=x onerror=alert(1)> &'), '&lt;img src=x onerror=alert(1)&gt; &amp;');
+});
+
+test('karaoke rendering is keyed to the audio timeline rather than ball contact', () => {
+  assert.match(html, /function updateKaraoke\(t=gt\)/);
+  assert.match(html, /upperBoundT\(LV\.lines,t\)/);
+  assert.match(html, /LV\.words\[mid\]\.t<=t/);
+  assert.match(html, /gt=isFinite\(a\)\?Math\.max\(prev,a\):prev/);
+});
+
+test('karaoke highlights the timed word and safely renders imported text', () => {
+  const from = html.indexOf('function escapeHTML(');
+  const to = html.indexOf('let rewindHistory=', from);
+  const nodes = { kLine: { innerHTML: '' }, kNext: { textContent: '' } };
+  const state = {
+    clamp: (x, lo, hi) => Math.max(lo, Math.min(hi, x)),
+    upperBoundT: logic.upperBoundT,
+    LV: { lines: [{ t: 2, wordStart: 0, wordEnd: 2 }, { t: 4, wordStart: 2, wordEnd: 3, text: 'siguiente' }],
+      words: [{ t: 2.1, text: '<uno>' }, { t: 2.8, text: 'dos' }, { t: 4.1, text: 'tres' }] },
+    karaokeLine: -1, karaokeWi: -1, $: id => nodes[id]
+  };
+  vm.runInNewContext(html.slice(from, to), state);
+  state.updateKaraoke(2.5);
+  assert.match(nodes.kLine.innerHTML, /&lt;uno&gt;/);
+  assert.match(nodes.kLine.innerHTML, /kw done now/);
+  state.updateKaraoke(3);
+  assert.match(nodes.kLine.innerHTML, /dos<\/span>/);
+  state.updateKaraoke(4.2);
+  assert.equal(nodes.kNext.textContent, '');
+});
+
+test('near-miss distance rewards close passes without treating collisions as near misses', () => {
+  const from = html.indexOf('function hazardClearance(');
+  const to = html.indexOf('\nlet LV=', from);
+  const state = { R: 16, Math };
+  vm.runInNewContext(html.slice(from, to), state);
+  const floor = { x: 10, y: 100, h: 30 };
+  assert.equal(state.hazardClearance({ x: 10, y: 52 }, floor, 100), 2);
+  assert.ok(state.hazardClearance({ x: 10, y: 0 }, floor, 100) > 48);
+  assert.equal(state.hazardClearance({ x: 10, y: 100 }, floor, 100), 0);
+});
+
+test('rewind state packs mutable object fields compactly and restores undefined values', () => {
+  const from = html.indexOf('function packFields(');
+  const to = html.indexOf('function recordRewindSnapshot(', from);
+  const state = {};
+  vm.runInNewContext(html.slice(from, to), state);
+  const objects = [{ lit: 1.25, miss: false }, { lit: 0, miss: true, pop: 1 }];
+  const packed = state.packFields(objects, ['lit', 'miss', 'pop']);
+  objects[0].lit = 7;
+  objects[0].miss = true;
+  objects[0].pop = 1;
+  state.unpackFields(objects, ['lit', 'miss', 'pop'], packed);
+  assert.equal(objects[0].lit, 1.25);
+  assert.equal(objects[0].miss, 0);
+  assert.equal('pop' in objects[0], false);
+  assert.equal(objects[1].miss, 1);
+  assert.equal(objects[1].pop, 1);
+});
