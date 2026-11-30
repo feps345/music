@@ -470,6 +470,8 @@ function estimateLineTimes(plain,duration,audioBuffer=null){
 function lowerBoundX(list,x){let lo=0,hi=list.length;while(lo<hi){const mid=(lo+hi)>>>1;if(list[mid].x<x)lo=mid+1;else hi=mid}return lo}
 function upperBoundT(list,t){let lo=0,hi=list.length;while(lo<hi){const mid=(lo+hi)>>>1;if(list[mid].t<=t)lo=mid+1;else hi=mid}return lo}
 function fieldAt(fields,x){for(const field of fields)if(x>=field.x0&&x<=field.x1)return field;return null}
+function respawnSongTime(x,v,currentT){return Math.max(currentT,x/v)}
+function audioAnchorAt(now,songT,slowDebt){return now-songT-slowDebt}
 function markSections(lines){ // sin partitura: los versos que se repiten son el coro
   const cnt={},key=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
   lines.forEach(l=>{const k=key(l.text);cnt[k]=(cnt[k]||0)+1});
@@ -788,14 +790,20 @@ function replayStep(dt){
     for(let j=0;j<LV.slowdowns.length;j++){const stamp=replaySlowTimes[j]||0;LV.slowdowns[j].got=stamp&&stamp<=gt?stamp:0}}
   if(replayElapsed>=replayDuration){replayElapsed=replayDuration;showDeathRetry()}
 }
-function loseLife(why){if(mode!=='play'||(invulnT>0&&why!=='caida'))return;slamPending=false;slamT=0;lives--;updateLives();combo=0;rhythmStreak=0;setMult();$('combo').textContent='';
+function loseLife(why){if(mode!=='play'||(invulnT>0&&why!=='caida'))return false;slamPending=false;slamT=0;lives--;updateLives();combo=0;rhythmStreak=0;setMult();$('combo').textContent='';
   flash=Math.max(flash,.5);cam.shake=1;sfx('life');invulnT=1.25;
   if(bus){const f=bus.filt.frequency,n=AC.currentTime;f.cancelScheduledValues(n);f.setValueAtTime(350,n);f.exponentialRampToValueAtTime(20000,n+1.1)}
-  if(lives<=0){beginDeathReplay();return}
+  if(lives<=0){beginDeathReplay();return true}
   toast((why==='obstaculo'?'CHOQUE':'CAÍDA')+' · QUEDAN '+lives);
   let tgt=null;for(let i=si;i<LV.segs.length;i++){const sg=LV.segs[i];if(sg.x1>ball.x+80&&(sg.x1-sg.x0)>.4*LV.v){tgt=sg;break}}
   if(!tgt)for(let i=si;i<LV.segs.length;i++){const sg=LV.segs[i];if(sg.x1>ball.x&&(sg.x1-sg.x0)>80){tgt=sg;break}}
-  if(tgt){const rx=clamp(ball.x+180,tgt.x0+16,tgt.x1-16);xBoost=rx-gt*LV.v;ball.x=rx;ball.y=segY(tgt,rx)-R;ball.vy=0;ball.state='run';ball.grounded=true;ball.groundY=segY(tgt,rx);ball.air=0;ball.jumped=true;ball.eco=false;respawnCam=.48}}
+  if(tgt){const rx=clamp(ball.x+180,tgt.x0+16,tgt.x1-16),targetT=respawnSongTime(rx,LV.v,gt),now=AC.currentTime,song=curSong;
+    // Respawn en un checkpoint real del reloj: avanzamos música, letra y mapa juntos, sin un offset xBoost permanente.
+    gt=targetT;T0=audioAnchorAt(now,targetT,slowDebt);lastAudioCtx=now;xBoost=0;stopAudio();bus=newBus();
+    if(song.kind==='audio'){audioSrc=AC.createBufferSource();audioSrc.buffer=song.buffer;audioSrc.playbackRate.value=slowReal>0?.9:1;audioSrc.connect(bus.dry);audioSrc.start(now,Math.min(targetT,Math.max(0,song.duration-.01)))}else startSynthPlayback(song,targetT);
+    ball.x=rx;ball.y=segY(tgt,rx)-R;ball.vy=0;ball.state='run';ball.grounded=true;ball.groundY=segY(tgt,rx);ball.air=0;ball.jumped=true;ball.eco=false;respawnCam=.48;
+    rewindHistory=[];lastRewindSnap=-Infinity;karaokeLine=karaokeWi=-1;updateKaraoke(targetT);$('bar').style.width=infinite?((targetT%30)/30*100)+'%':clamp(targetT/LV.endT,0,1)*100+'%';return true}
+  return true}
 function setMult(){const m=Math.min(5,1+Math.floor(combo/8));if(m!==mult){mult=m;$('mult').textContent='×'+m;$('mult').classList.toggle('hi',m>=3)}
   const ov=combo>=32;if(ov!==!!over){over=ov?1:0;$('hud').classList.toggle('over',ov);if(ov){toast('SOBRECARGA · PUNTOS ×2');flash=Math.max(flash,.3);sfx('orb')}}}
 function toast(txt,once){if(once){if(shownToast[txt])return;shownToast[txt]=1}
@@ -971,7 +979,7 @@ function update(t,dt){
       cam.shake=Math.max(cam.shake,.18);$('abil').innerHTML='ECO <b style="color:#666;text-shadow:none">USADO</b>';toast('ECO',true)}
     const ref=seg?segY(seg,b.x):Math.max(segY(segs[si],b.x),segY(segs[si+1]||segs[si],b.x));
     if(b.y>ref+300){ // cayó al vacío
-      loseLife('caida');if(mode!=='play')return
+      if(loseLife('caida')||mode!=='play')return
     }
   }
   trail.push(b.x,b.y);if(trail.length>BALLSET.trail*2)trail.splice(0,2);
@@ -1009,7 +1017,7 @@ function update(t,dt){
       h.pass=t;shield=false;updateAbil();dodges++;addScore(100);flash=Math.max(flash,.25);burst(h.x,hy,14,200,40);sfx('shield');toast('ESCUDO TE SALVÓ',true);$('score').textContent=score.toLocaleString('es')}
     else if(b.state==='run'&&Math.abs(b.x-h.x)<10+R*.6&&hitC&&invulnT>0){h.pass=t}
     else if(b.state==='run'&&Math.abs(b.x-h.x)<10+R*.6&&hitC){
-      h.hit=t;hits++;combo=0;rhythmStreak=0;resonance=Math.max(0,resonance-18);updateResonance();setMult();$('combo').textContent='';flash=Math.max(flash,.42);cam.shake=1;sfx('miss');burst(h.x,hy,16,200,40);loseLife('obstaculo');if(mode!=='play')return;
+      h.hit=t;hits++;combo=0;rhythmStreak=0;resonance=Math.max(0,resonance-18);updateResonance();setMult();$('combo').textContent='';flash=Math.max(flash,.42);cam.shake=1;sfx('miss');burst(h.x,hy,16,200,40);if(loseLife('obstaculo')||mode!=='play')return;
       if(infinite)invulnT=Math.max(invulnT,1.2);
       if(bus){const f=bus.filt.frequency,n=AC.currentTime;f.cancelScheduledValues(n);f.setValueAtTime(500,n);f.exponentialRampToValueAtTime(20000,n+.8)}}
     else if(b.x>h.x+12){h.pass=t;dodges++;addScore(140);const clearance=hazardClearance(b,h,hy);if(clearance>0&&clearance<48){nearMisses++;addResonance(22);addScore(120);flash=Math.max(flash,.12);toast('CASI · +RESONANCIA',true)}burst(h.x,h.sweep?hazardY(h,t):(h.ceil?h.y+h.h:h.y-h.h),5,90,30);$('score').textContent=score.toLocaleString('es')}}

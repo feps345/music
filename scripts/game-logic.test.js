@@ -72,6 +72,20 @@ test('gravity-current zones only affect the ball inside their announced horizont
   assert.match(html, /fields:LV\.fields\.map\(f=>f\.seen\)/);
 });
 
+test('life-loss respawn seeks the audio clock and the map to the same checkpoint', () => {
+  assert.equal(logic.respawnSongTime(1320, 440, 2.8), 3);
+  const now = 20, target = 5.5, debt = 0.4;
+  const anchor = logic.audioAnchorAt(now, target, debt);
+  assert.equal(now - anchor - debt, target);
+  const from = html.indexOf('function loseLife(');
+  const to = html.indexOf('function setMult(', from);
+  const respawn = html.slice(from, to);
+  assert.match(respawn, /xBoost=0/);
+  assert.match(respawn, /audioSrc\.start\(now,Math\.min\(targetT/);
+  assert.match(respawn, /startSynthPlayback\(song,targetT\)/);
+  assert.match(respawn, /updateKaraoke\(targetT\)/);
+});
+
 test('master audio clock compensates output latency with a bounded fallback', () => {
   const from = html.indexOf('function audioClockNow(');
   const to = html.indexOf('function scheduleSongAt(', from);
