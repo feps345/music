@@ -270,13 +270,14 @@ input[type=range]{width:100%;accent-color:#fff}
   <div class="helpgrid">
   <div><b>ESPACIO / ↑ / TOCA</b><span>Saltar</span></div>
   <div><b>2º SALTO EN EL AIRE</b><span>Eco (una vez por salto)</span></div>
-  <div><b>SHIFT / X</b><span>Acelera mucho hacia delante y cruza trampas</span></div>
+  <div><b>SHIFT / X</b><span>Dash de fase breve; atraviesa trampas</span></div>
   <div><b>R / BOTÓN REV 3s</b><span>Activa el rebobinado recogido; vuelve 3 segundos</span></div>
   <div><b>↓ / S (mantener)</b><span>Caída rápida</span></div>
   <div><b>C · ONDA</b><span>Deshace estática cercana; recarga en 4,5 s</span></div>
   <div><b>Z · GOLPE (EN AIRE)</b><span>Caída explosiva que rompe ruido al aterrizar</span></div>
   <div><b>HALO AL RITMO</b><span>Si saltas en el pulso, ganas altura y cargas resonancia</span></div>
   <div><b>RESONANCIA 100%</b><span>Los aterrizajes perfectos y casi-choques cargan un dash de fase mejorado</span></div>
+  <div><b>RUTAS VIOLETAS</b><span>Salta a las plataformas elevadas y recoge sus tres notas; completar la ruta da escudo y resonancia</span></div>
   <div><b>RELOJ 0.90×</b><span>Recógelo en el aire: ralentiza la canción 4,5 s</span></div>
   <div><b>ESC / P</b><span>Pausa</span></div>
   <div><b>M</b><span>Silencio</span></div>
@@ -546,7 +547,7 @@ function hazardClearance(b,h,hy){if(h.sweep)return Math.hypot(b.x-h.x,b.y-hy)-(R
 let LV=null,LV_end=0;
 function buildLevel(S){
   const v=Math.round(S.v*DIFF.vMul*1.2),GAP=.39*v*DIFF.gapMul,MAXGAP=.48*v*DIFF.gapMul,rnd=rng(hash(S.title)+7);
-  const segs=[],words=[],lines=[],orbs=[],ringsA=[],pickups=[],slowdowns=[],bridgesLong=[];
+  const segs=[],words=[],lines=[],orbs=[],ringsA=[],pickups=[],slowdowns=[],routes=[],bridgesLong=[];
   const E=t=>energyAt(S.an,t);let ce=.5; // energía del momento que se está construyendo
   const stepY=y=>{let d=[-60,-35,0,35,60,85][Math.floor(rnd()*6)]*lerp(.35,1.3,ce);const lim=110+130*ce;if(y+d>lim||y+d<-lim)d=-d;return y+d};
   const bridge=(x0,x1,y,single)=>{const len=x1-x0;if(len<24)return y;const maxP=.68*v;
@@ -613,6 +614,14 @@ function buildLevel(S){
     if(i===L.length-1){const fy=tight?y:stepY(y);segs.push({x0:next,x1:next+9000,y:fy,y0:fy,y1:fy,type:'bridge',lit:0,tA:next/v-LEAD});LV_end=next/v+.7}
   }
   segs.sort((a,b)=>a.x0-b.x0);
+  // Desvíos elevados opcionales: arriesga un salto a la ruta violeta para encadenar tres notas raras.
+  let routeSpawned=false;for(const sg of segs.slice())if(sg.type==='bridge'&&!sg.my&&sg.x1-sg.x0>1.55*v&&(!routeSpawned||rnd()<.34)){
+    const len=sg.x1-sg.x0,x0=sg.x0+len*.08,x1=Math.min(sg.x1-len*.08,x0+Math.min(v*.78,len*.55));if(x1-x0<.55*v)continue;
+    const id=routes.length,mid=(x0+x1)*.5,y=segY(sg,mid)-(88+rnd()*34),route={x0,x1,y,y0:y,y1:y,type:'branch',lit:0,tA:x0/v-LEAD,routeId:id};
+    routes.push({x0,x1,total:3,got:0,claimed:false});routeSpawned=true;segs.push(route);
+    for(let k=0;k<3;k++){const x=x0+(x1-x0)*(.17+k*.33);orbs.push({x,y:y-R-27,type:'route',routeId:id,got:0})}
+  }
+  segs.sort((a,b)=>a.x0-b.x0);
   // Trampas y avisos se sincronizan al tempo detectado de la canción.
   const bpm=clamp(S.an&&S.an.bpm||S.def&&S.def.bpm||100,60,190),pulsePeriod=120/bpm;
   // RUIDO: columnas de estática sobre los puentes instrumentales. Hay que saltarlas (o usar el eco).
@@ -670,7 +679,7 @@ function buildLevel(S){
   if(cur&&lines.length)turns.push({t:lines[lines.length-1].t-.38,a:0,label:LAB(0)});
   turns.push({t:-PRE,a:0,label:''});turns.sort((a,b)=>a.t-b.t);
   orbs.sort((a,b)=>a.x-b.x);ringsA.sort((a,b)=>a.x-b.x);slowdowns.sort((a,b)=>a.x-b.x);
-  return{S,v,segs,words,lines,orbs,ringsA,pickups,slowdowns,hazards,shots,sects,turns,endT:LV_end,total:words.length};
+  return{S,v,segs,words,lines,orbs,ringsA,pickups,slowdowns,routes,hazards,shots,sects,turns,endT:LV_end,total:words.length};
 }
 
 /* ===================================================================== estado de juego */
@@ -685,6 +694,7 @@ const stats=store.get('pulso-stats')||{games:0,score:0,lit:0};
 function addScore(n){score+=Math.round(n*mult*(over?2:1)*DIFF.scoreMul)}
 function updateResonance(){const el=$('resonance');if(!el)return;el.querySelector('i b').style.transform='scaleX('+(resonance/100)+')';el.querySelector('em').textContent=Math.round(resonance);el.setAttribute('aria-valuenow',Math.round(resonance));el.classList.toggle('ready',resonance>=100)}
 function addResonance(n){const old=resonance;resonance=clamp(resonance+n,0,100);if(resonance!==old)updateResonance();if(old<100&&resonance>=100){toast('RESONANCIA COMPLETA · DASH DE FASE LISTO');sfx('ring')}}
+function collectRouteNote(route){if(!route)return false;route.got=Math.min(route.total,route.got+1);if(route.got>=route.total&&!route.claimed){route.claimed=true;return true}return false}
 function dash(){if(mode!=='play'||dashCd>0||ball.state==='asc')return;const phase=resonance>=100;phaseDashT=phase?.9:0;dashT=phase?.9:.5;dashCd=phase?2.1:1.7;if(phase){resonance=0;updateResonance()}sfx('dash');burst(ball.x,ball.y,phase?28:18,phase?280:220,0);rings.push({x:ball.x,y:ball.y,life:0});cam.shake=Math.max(cam.shake,phase?.35:.22);flash=Math.max(flash,phase?.18:.06);toast(phase?'DASH DE FASE · VENTANA AMPLIADA':'DASH · FASE BREVE')}
 function pulseWave(){if(mode!=='play'||pulseCd>0)return;pulseCd=4.5;pulseT=.55;invulnT=Math.max(invulnT,.4);let count=0;
   for(let i=Math.max(0,hzI-2);i<LV.hazards.length;i++){const h=LV.hazards[i];if(h.x>ball.x+240)break;if(h.x<ball.x-70||h.hit||h.pass)continue;const hy=h.sweep?hazardY(h,gt):(h.ceil?h.y+h.h*.5:h.y-h.h*.5);
@@ -712,7 +722,7 @@ function unpackFields(list,fields,packed){let k=0;for(const item of list)for(con
 function recordRewindSnapshot(t){if(mode!=='play'||rewindAnim||t-lastRewindSnap<.05)return;lastRewindSnap=t;
   rewindHistory.push({t,ball:{...ball},cam:{x:cam.x,y:cam.y,zoom:cam.zoom,rot:cam.rot,flowGoal:cam.flowGoal,flow:cam.flow,dyn:cam.dyn,ax:cam.ax,ay:cam.ay,shot:cam.shot,shotT:cam.shotT,air:cam.air,zE:cam.zE,rE:cam.rE,shake:cam.shake,sx:cam.sx,sy:cam.sy},
     vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars},
-    words:packFields(LV.words,['lit','miss','pop']),segs:packFields(LV.segs,['lit','breakAt']),hazards:packFields(LV.hazards,['hit','pass']),orbs:packFields(LV.orbs,['got']),ringsA:packFields(LV.ringsA,['got']),pickups:packFields(LV.pickups,['got']),slowdowns:packFields(LV.slowdowns,['got'])});
+    words:packFields(LV.words,['lit','miss','pop']),segs:packFields(LV.segs,['lit','breakAt']),hazards:packFields(LV.hazards,['hit','pass']),orbs:packFields(LV.orbs,['got']),ringsA:packFields(LV.ringsA,['got']),pickups:packFields(LV.pickups,['got']),slowdowns:packFields(LV.slowdowns,['got']),routes:LV.routes.map(r=>[r.got,r.claimed])});
   while(rewindHistory.length>1&&rewindHistory[0].t<t-3.5)rewindHistory.shift()}
 function activateRewind(){
   if(mode!=='play')return;if(rewindCharges<1){toast('NO HAY CARGAS DE REBOBINADO');return}
@@ -724,6 +734,7 @@ function activateRewind(){
   ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars}=snap.vars);
   unpackFields(LV.words,['lit','miss','pop'],snap.words);unpackFields(LV.segs,['lit','breakAt'],snap.segs);unpackFields(LV.hazards,['hit','pass'],snap.hazards);
   unpackFields(LV.orbs,['got'],snap.orbs);unpackFields(LV.ringsA,['got'],snap.ringsA);unpackFields(LV.pickups,['got'],snap.pickups);unpackFields(LV.slowdowns,['got'],snap.slowdowns);
+  LV.routes.forEach((r,i)=>{r.got=snap.routes[i][0];r.claimed=snap.routes[i][1]});
   rewindHistory=rewindHistory.filter(s=>s.t<=snap.t);lastRewindSnap=snap.t;gt=snap.t;const now=AC.currentTime,song=curSong;
   stopAudio();bus=newBus();T0=now-gt-slowDebt;lastAudioCtx=now;mode='play';
   if(song.kind==='audio'){audioSrc=AC.createBufferSource();audioSrc.buffer=song.buffer;audioSrc.playbackRate.value=slowReal>0?.9:1;audioSrc.connect(bus.dry);if(gt<0)audioSrc.start(T0,0);else audioSrc.start(now,Math.min(gt,Math.max(0,song.duration-.01)))}
@@ -940,7 +951,7 @@ function update(t,dt){
         if(b.air>.65){addScore(150);toast('VUELO LARGO +150',true)}}
       if(slamPending){let cleared=0;for(let hi=Math.max(0,hzI-2);hi<LV.hazards.length;hi++){const h=LV.hazards[hi];if(h.x>b.x+220)break;if(!h.ceil&&!h.hit&&!h.pass&&Math.abs(h.x-b.x)<220){h.pass=t;cleared++;dodges++;addScore(160);burst(h.x,hazardY(h,t),8,130,25)}}
         slamPending=false;slamT=0;const sy=segY(seg,b.x);rings.push({x:b.x,y:sy,life:0});burst(b.x,sy,cleared?20:12,cleared?220:150,30);sfx('shield');cam.shake=Math.max(cam.shake,.38);flash=Math.max(flash,.12);toast(cleared?'GOLPE · RUIDO ROTO +'+cleared*160:'GOLPE · ATERRIZAJE PERFECTO');$('score').textContent=score.toLocaleString('es')}
-      b.vy=0;b.grounded=true;b.air=0;b.jumped=false;b.eco=false;updateAbil();b.groundY=segY(seg,b.x);if(seg.type==='bridge'&&!seg.lit)seg.lit=t;
+      b.vy=0;b.grounded=true;b.air=0;b.jumped=false;b.eco=false;updateAbil();b.groundY=segY(seg,b.x);if((seg.type==='bridge'||seg.type==='branch')&&!seg.lit){seg.lit=t;if(seg.type==='branch'){addScore(140);addResonance(6);toast('RUTA VIOLETA · ATERRIZAJE +BONUS',true)}}
     }else{b.grounded=false;b.air+=dt}
     b.y=ny;
     if(b.grounded&&seg){b.y=segY(seg,b.x)-R;b.groundY=segY(seg,b.x)}
@@ -973,7 +984,7 @@ function update(t,dt){
     }else{w.miss=true;combo=0;setMult();$('combo').textContent=''}
   }
   const magnetRange=magnetT>0?210:60,orbRadius=magnetT>0?170:44;
-  const ORB=LV.orbs;for(let i=lowerBoundX(ORB,b.x-magnetRange);i<ORB.length;i++){const o=ORB[i];if(o.x>b.x+magnetRange)break;if(o.got)continue;const dx=o.x-b.x,dy=o.y-b.y;if(dx*dx+dy*dy<orbRadius*orbRadius&&b.state!=='ghost'){o.got=t;notes++;addScore(260);burst(o.x,o.y,10,160,0);rings.push({x:o.x,y:o.y,life:0});sfx('orb');$('score').textContent=score.toLocaleString('es')}}
+  const ORB=LV.orbs;for(let i=lowerBoundX(ORB,b.x-magnetRange);i<ORB.length;i++){const o=ORB[i];if(o.x>b.x+magnetRange)break;if(o.got)continue;const dx=o.x-b.x,dy=o.y-b.y;if(dx*dx+dy*dy<orbRadius*orbRadius&&b.state!=='ghost'){o.got=t;notes++;addScore(o.type==='route'?420:260);burst(o.x,o.y,o.type==='route'?16:10,o.type==='route'?210:160,0);rings.push({x:o.x,y:o.y,life:0});sfx('orb');if(o.type==='route'){const route=LV.routes[o.routeId],completed=collectRouteNote(route);addResonance(4);toast('NOTA DE RUTA · '+route.got+'/'+route.total);if(completed){addScore(900);addResonance(24);if(!shield){shield=true;updateAbil()}flash=Math.max(flash,.3);cam.shake=Math.max(cam.shake,.35);sfx('ring');toast('RUTA COMPLETA · ESCUDO + RESONANCIA',true)}}$('score').textContent=score.toLocaleString('es')}}
   const ringRange=magnetT>0?220:70,ringRadius=magnetT>0?180:62;
   const RING=LV.ringsA;for(let i=lowerBoundX(RING,b.x-ringRange);i<RING.length;i++){const o=RING[i];if(o.x>b.x+ringRange)break;if(o.got)continue;const dx=o.x-b.x,dy=o.y-b.y;if(dx*dx+dy*dy<ringRadius*ringRadius&&b.state!=='ghost'){o.got=t;notes++;combo+=3;if(combo>maxCombo)maxCombo=combo;addScore(400);b.eco=false;updateAbil();burst(o.x,o.y,14,180,0);rings.push({x:o.x,y:o.y,life:0});sfx('ring');toast('ANILLO · ECO RECUPERADO',true);$('score').textContent=score.toLocaleString('es')}}
   const PICK=LV.pickups;for(let i=lowerBoundX(PICK,b.x-50);i<PICK.length;i++){const o=PICK[i];if(o.x>b.x+50)break;if(o.got)continue;const dx=o.x-b.x,dy=o.y-b.y;if(dx*dx+dy*dy<40*40&&b.state!=='ghost'){o.got=t;burst(o.x,o.y,16,190,15);rings.push({x:o.x,y:o.y,life:0});sfx(o.type==='shield'?'shield':'orb');
@@ -1081,6 +1092,9 @@ function render(t){
     // Líneas de velocidad se intensifican durante el dash; la posición física sigue el reloj musical.
     if(SET.quality!=='baja'&&ball.state!=='asc'){const dashFx=dashT>0?1+1.6*dashT/.5:1;g.save();g.lineCap='round';g.globalCompositeOperation='lighter';for(let k=0;k<11;k++){const cycle=460,phase=((t*(260+v*.45)*dashFx+k*91)%cycle),yy=ball.y+(k-5)*Math.max(34,H*.055)/Z+Math.sin(t*2+k)*9/Z,x=ball.x-180/Z-phase/Z,len=(22+(k%4)*13+beat*55)*(dashT>0?1.5:1)/Z;g.globalAlpha=(.035+beat*.12)*(dashT>0?1.8:1);g.strokeStyle=`hsla(${(hue+k*13)%360},100%,72%,1)`;g.lineWidth=(.7+(k%3)*.35)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-len,yy+(k%2?1:-1)*len*.08);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
     if(dashT>0){g.save();g.globalCompositeOperation='lighter';g.lineCap='round';for(let k=0;k<7;k++){const fade=(1-k/8)*(dashT/.5),yy=ball.y+(k-3)*11/Z,x=ball.x-(22+k*11)/Z;g.globalAlpha=fade*.3;g.strokeStyle=k%2?'#8ffaff':'#ffffff';g.lineWidth=(3-k*.25)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-48/Z,yy+(k%2?1:-1)*3/Z);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
+    // Rutas aéreas opcionales: plataformas violetas elevadas con una cadena de tres notas de alto valor.
+    for(let i=Math.max(0,si-6);i<LV.segs.length;i++){const s=LV.segs[i];if(s.x0>xmax)break;if(s.type!=='branch'||s.x1<xmin||t<s.tA)continue;const p=clamp((t-s.tA)/.45,0,1),yy=segY(s,(s.x0+s.x1)*.5),al=(s.lit?1:.45+.55*p),mid=(s.x0+s.x1)*.5,w=s.x1-s.x0;
+      g.globalCompositeOperation='lighter';g.globalAlpha=al*(.16+beat*.1);g.drawImage(glowSprite,mid-w*.56,yy-18,w*1.12,36);g.globalCompositeOperation='source-over';g.globalAlpha=al;g.fillStyle=`hsla(${(hue+62)%360},100%,62%,.82)`;g.beginPath();g.moveTo(s.x0,yy+7);g.lineTo(s.x0+12,yy);g.lineTo(s.x1-12,yy);g.lineTo(s.x1,yy+7);g.lineTo(s.x1-7,yy+12);g.lineTo(s.x0+7,yy+12);g.closePath();g.fill();g.strokeStyle=`hsla(${(hue+75)%360},100%,88%,1)`;g.lineWidth=1.4/Z;g.beginPath();g.moveTo(s.x0+12,yy+1);g.lineTo(s.x1-12,yy+1);g.stroke();g.globalAlpha=al*.8;g.fillStyle='#fff';for(let k=1;k<=3;k++){const x=s.x0+w*k/4;g.beginPath();g.moveTo(x,yy-5);g.lineTo(x+4,yy-1);g.lineTo(x,yy+3);g.lineTo(x-4,yy-1);g.closePath();g.fill()}}
     // puentes instrumentales
     for(let i=Math.max(0,si-6);i<LV.segs.length;i++){const s=LV.segs[i];if(s.x0>xmax)break;if(s.type!=='bridge'||s.x1<xmin)continue;
       const p=clamp((t-s.tA)/.6,0,1);if(p<=0)continue;const a=s.lit?1:.5,x0=Math.max(s.x0,xmin-50),x1=Math.min(s.x0+(s.x1-s.x0)*ease(p),xmax+50);if(x1<=x0)continue;
@@ -1132,8 +1146,8 @@ function render(t){
       g.globalAlpha=al*.65;for(let k=1;k<5;k++){const yy=y0+hh*k/5,jx=Math.sin(t*16+k*2.8+h.x)*5;g.fillRect(h.x+jx-5,yy,10,2)}}
     // notas
     const drawOrbs=LV.orbs;for(let oi=lowerBoundX(drawOrbs,xmin);oi<drawOrbs.length;oi++){const o=drawOrbs[oi];if(o.x>xmax)break;if(o.got||t<o.x/v-LEAD)continue;const a=clamp((t-(o.x/v-LEAD))/.4,0,1),yy=o.y+Math.sin(t*3+o.x)*5,rr=(26+beat*10)*a;
-      g.globalCompositeOperation='lighter';g.globalAlpha=a*.8;g.drawImage(glowSprite,o.x-rr,yy-rr,rr*2,rr*2);g.globalCompositeOperation='source-over';g.globalAlpha=a;
-      g.save();g.translate(o.x,yy);g.rotate(t*2);g.fillRect(-4,-4,8,8);g.restore()}
+      g.globalCompositeOperation='lighter';g.globalAlpha=a*.8;g.drawImage(glowSprite,o.x-rr,yy-rr,rr*2,rr*2);g.globalCompositeOperation='source-over';g.globalAlpha=a;g.fillStyle=o.type==='route'?'#f2a0ff':'#ffffff';g.strokeStyle=o.type==='route'?'#df75ff':'#ffffff';
+      g.save();g.translate(o.x,yy);g.rotate(t*(o.type==='route'?1.4:2));if(o.type==='route'){g.lineWidth=2.2;g.beginPath();g.moveTo(0,-9-beat*2);g.lineTo(7,0);g.lineTo(0,9+beat*2);g.lineTo(-7,0);g.closePath();g.fill();g.stroke();g.globalAlpha=a*.65;g.beginPath();g.arc(0,0,15+beat*3,0,6.283);g.stroke()}else g.fillRect(-4,-4,8,8);g.restore()}
     const drawRings=LV.ringsA;for(let ri=lowerBoundX(drawRings,xmin);ri<drawRings.length;ri++){const o=drawRings[ri];if(o.x>xmax)break;if(o.got||t<o.x/v-LEAD)continue;const a=clamp((t-(o.x/v-LEAD))/.4,0,1),yy=o.y+Math.sin(t*3+o.x)*4;
       g.globalAlpha=a*.9;g.lineWidth=3;g.beginPath();g.arc(o.x,yy,30+beat*6,0,6.283);g.stroke();g.globalAlpha=a*.25;g.beginPath();g.arc(o.x,yy,44+beat*8,0,6.283);g.stroke()}
     const drawPickups=LV.pickups;for(let pi=lowerBoundX(drawPickups,xmin);pi<drawPickups.length;pi++){const o=drawPickups[pi];if(o.x>xmax)break;if(o.got||t<o.x/v-LEAD)continue;const a=clamp((t-(o.x/v-LEAD))/.4,0,1),yy=o.y+Math.sin(t*2.5+o.x)*4,col=o.type==='magnet'?'#72efff':o.type==='surge'?'#ffd36e':o.type==='rewind'?'#c99cff':'#ffffff';

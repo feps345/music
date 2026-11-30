@@ -111,6 +111,25 @@ test('karaoke highlights the timed word and safely renders imported text', () =>
   assert.equal(nodes.kNext.textContent, '');
 });
 
+test('optional route notes complete once and cannot overfill the reward counter', () => {
+  const from = html.indexOf('function collectRouteNote(');
+  const to = html.indexOf('function dash(', from);
+  const state = {};
+  vm.runInNewContext(html.slice(from, to), state);
+  const route = { got: 0, total: 3, claimed: false };
+  assert.equal(state.collectRouteNote(route), false);
+  assert.equal(state.collectRouteNote(route), false);
+  assert.equal(state.collectRouteNote(route), true);
+  assert.equal(state.collectRouteNote(route), false);
+  assert.deepEqual([route.got, route.claimed], [3, true]);
+});
+
+test('route platforms are generated as optional elevated segments with three bonus notes', () => {
+  assert.match(html, /type:'branch',lit:0,tA:x0\/v-LEAD,routeId:id/);
+  assert.match(html, /for\(let k=0;k<3;k\+\+\)\{const x=x0\+\(x1-x0\)\*\(\.17\+k\*\.33\);orbs\.push\(\{x,y:y-R-27,type:'route',routeId:id,got:0\}\)\}/);
+  assert.match(html, /route=LV\.routes\[o\.routeId\],completed=collectRouteNote\(route\)/);
+});
+
 test('near-miss distance rewards close passes without treating collisions as near misses', () => {
   const from = html.indexOf('function hazardClearance(');
   const to = html.indexOf('\nlet LV=', from);
