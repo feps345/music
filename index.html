@@ -1032,6 +1032,19 @@ function fx(dt,t){
 
 /* ===================================================================== dibujo */
 const stars=Array.from({length:150},()=>{const f=Math.random();return{x:Math.random(),y:Math.random(),f:.05+f*f*.5,a:.2+Math.random()*.6,tw:.5+Math.random()*2,p:Math.random()*6}});
+const ambienceDust=Array.from({length:54},()=>({x:Math.random(),y:Math.random(),r:.7+Math.random()*2.2,speed:5+Math.random()*18,phase:Math.random()*6.28,depth:.4+Math.random()*.6}));
+const skyline=Array.from({length:34},(_,i)=>({x:i/34,w:.012+Math.random()*.022,h:.035+Math.random()*.12,seed:Math.random(),tower:Math.random()>.72}));
+function drawAmbient(t,hue){
+  g.save();g.setTransform(DPR,0,0,DPR,0,0);const low=SET.quality==='baja',sec=LV&&LV.lines[curLine]?LV.lines[curLine].section:'',chorus=/CORO/i.test(sec),en=LV?energyAt(LV.S.an,t):.35,power=.55+en*.9+(chorus?.3:0);
+  const horizon=H*.82,glow=g.createLinearGradient(0,H*.56,0,H);glow.addColorStop(0,'rgba(0,0,0,0)');glow.addColorStop(.62,`hsla(${hue},95%,45%,${.025*power})`);glow.addColorStop(1,`hsla(${(hue+42)%360},100%,28%,${.12*power})`);g.fillStyle=glow;g.fillRect(0,H*.56,W,H*.44);
+  // Horizonte de torres luminosas: cambia de escala con la energía y se desplaza como un paisaje, no como un fondo fijo.
+  g.beginPath();g.moveTo(0,H);for(let i=0;i<skyline.length;i++){const b=skyline[i],x=b.x*W,w=b.w*W,h=b.h*H*power*(.78+.22*Math.sin(t*.7+b.seed*9));g.lineTo(x,horizon);g.lineTo(x,horizon-h);if(b.tower){g.lineTo(x+w*.45,horizon-h-9-beat*9);g.lineTo(x+w*.55,horizon-h-9-beat*9)}g.lineTo(x+w,horizon-h*.72);g.lineTo(x+w,horizon)}g.lineTo(W,H);g.closePath();g.fillStyle=`hsla(${(hue+24)%360},78%,20%,${chorus?.58:.42})`;g.fill();
+  g.globalCompositeOperation='lighter';g.lineWidth=1;for(let i=0;i<skyline.length;i++){const b=skyline[i],x=b.x*W,w=b.w*W,h=b.h*H*power*(.78+.22*Math.sin(t*.7+b.seed*9));g.globalAlpha=(.08+beat*.12)*(chorus?1.5:1);g.strokeStyle=`hsla(${(hue+i*7)%360},100%,72%,1)`;g.beginPath();g.moveTo(x,horizon-h);g.lineTo(x+w*.45,horizon-h-9-beat*9);g.lineTo(x+w,horizon-h*.72);g.stroke();if(!low){const rows=Math.min(5,Math.floor(h/17));for(let r=0;r<rows;r++){g.globalAlpha=(.04+beat*.07)*(chorus?1.4:1);g.fillStyle=`hsla(${(hue+i*13+r*9)%360},100%,75%,1)`;g.fillRect(x+w*.3,horizon-h*.72+r*11,2,3)}}}
+  // Ecualizador periférico reactivo: responde al audio sin tapar el centro jugable.
+  const bars=low?24:56,barW=W/bars;for(let i=0;i<bars;i++){const bi=1+Math.floor(Math.pow(i/(bars-1),2)*(fData?fData.length-2:1)),amp=fData?fData[bi]/255:0.035+.025*Math.sin(t*2+i);const bh=(4+amp*H*.11+beat*H*.025)*power,x=i*barW;g.globalAlpha=.12+amp*.28+beat*.08;g.fillStyle=`hsla(${(hue+i*3.2)%360},100%,68%,1)`;g.fillRect(x,H-bh,Math.max(1,barW*.46),bh);g.fillRect(W-x-barW*.46, H-bh*.72,Math.max(1,barW*.46),bh*.72)}
+  for(let i=0;i<ambienceDust.length;i++){const p=ambienceDust[i],x=((p.x*W-t*p.speed*p.depth)%W+W)%W,y=(p.y*H+Math.sin(t*.55+p.phase)*14+H)%H,alpha=(.12+.2*(.5+.5*Math.sin(t*1.6+p.phase)))*power;g.globalAlpha=alpha;g.fillStyle=`hsla(${(hue+i*11)%360},100%,82%,1)`;g.beginPath();g.arc(x,y,p.r*(1+beat*.45),0,6.283);g.fill()}
+  g.globalCompositeOperation='source-over';g.restore();
+}
 function sprite(w){
   if(w.sprite)return w.sprite;
   const res=Math.min(3,DPR*base*1.5+.2),pad=Math.ceil(w.F*.5),cw=Math.ceil((w.w+pad*2)*res),chh=Math.ceil((w.F*CAPR+pad*2)*res);
@@ -1043,7 +1056,7 @@ function render(t){
   g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);
   const Z=base*cam.zE,ax=W*cam.ax+cam.sx,ay=H*cam.ay+cam.sy,rot=cam.rE,v=LV?LV.v:300;
   // Ambiente neón reactivo: dos nebulosas de color respiran al ritmo y se desplazan suavemente.
-  const hue=(188+combo*4+Math.sin(t*.35)*18)%360,energy=.055+beat*.13+(mode==='menu'?.025:0);
+  const hue=(188+combo*4+Math.sin(t*.11)*68+Math.sin(t*.027)*35)%360,energy=.055+beat*.13+(mode==='menu'?.025:0);
   const bgx=W*(.5+Math.sin(t*.19)*.28),bgy=H*(.48+Math.cos(t*.16)*.22),radius=Math.max(W,H)*.78;
   let halo=g.createRadialGradient(bgx,bgy,0,bgx,bgy,radius);halo.addColorStop(0,`hsla(${hue},100%,55%,${energy})`);halo.addColorStop(.48,`hsla(${(hue+92)%360},100%,48%,${energy*.32})`);halo.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=halo;g.fillRect(0,0,W,H);
   // Arcos orbitales en pantalla: el tempo se percibe incluso en los silencios del mapa.
@@ -1052,6 +1065,7 @@ function render(t){
   const D=Math.hypot(W,H)*1.25;g.translate(W/2,H/2);g.rotate(rot);g.fillStyle='#fff';
   for(let si2=0;si2<stars.length;si2++){const s=stars[si2];if(SET.quality==='baja'&&si2%3)continue;const px=((s.x*D-cam.x*base*s.f)%D+D)%D-D/2,py=((s.y*D-cam.y*base*s.f*.6)%D+D)%D-D/2,sz=(.8+s.f*3)*(1+beat*.5);
     g.globalAlpha=s.a*(.55+.45*Math.sin(t*s.tw+s.p));g.fillRect(px,py,sz+s.f*v*.035*(.3+1.6*cam.dyn),sz)}
+  drawAmbient(t,hue);
   // palabras gigantes al fondo
   g.setTransform(DPR,0,0,DPR,0,0);g.translate(ax,ay);g.rotate(rot);g.textBaseline='middle';g.textAlign='left';
   const gf=.3,gs=(portrait?170:300)*base;g.font=fontAt(gs);

@@ -8,6 +8,7 @@ Juego musical de plataformas que corre **100% en el navegador**: la bola avanza 
 - Columnas de estática, **láseres pulsantes**, espíritus móviles y letras-plataforma que se quiebran; los obstáculos dañan y quitan vidas
 - Potenciadores de **escudo, imán de notas, recarga y rebobinado manual de 3 segundos**, además de anillos, relojes y saltos al pulso
 - **Resonancia:** aterrizajes perfectos y casi-choques cargan el medidor; al llenarlo, el dash obtiene una fase más larga
+- Paisaje de neón con horizonte de torres, motas flotantes, ecualizador reactivo y color que respira según energía y coro
 - El karaoke sigue las marcas `.LRC` y el reloj del audio; letras sin tiempos usan una estimación aproximada por palabras, sílabas, pausas y transitorios de energía del audio (sin separación de voz)
 - Render optimizado por rango visible, con snapshots compactos para el rebobinado
 - Funciona en **móvil y escritorio** (táctil + teclado)
