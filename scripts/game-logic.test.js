@@ -13,6 +13,16 @@ vm.runInNewContext(html.slice(from, to), logic);
 
 const pairs = rows => Array.from(rows, row => [row.t, row.text]);
 
+test('Japanese parallax uses a short glyph instead of duplicating a whole lyric line', () => {
+  const from = html.indexOf('function backdropKey(');
+  const to = html.indexOf('function textMetrics(', from);
+  const state = {};
+  vm.runInNewContext(html.slice(from, to), state);
+  assert.equal(state.backdropKey('豪華なシャンデリアとは裏腹に'), '豪華');
+  assert.equal(state.backdropKey('the quiet shadow'), 'shadow');
+  assert.ok(html.includes('key:backdropKey(ln.text)'));
+});
+
 test('glyph geometry uses actual ascent and descent for CJK text', () => {
   const from = html.indexOf('function textMetrics(');
   const to = html.indexOf('function decoyWordsFor(', from);
@@ -30,6 +40,8 @@ test('glyph geometry uses actual ascent and descent for CJK text', () => {
   assert.ok(japanese.ascent + japanese.descent > latin.ascent + latin.descent);
   assert.ok(html.includes('ascent:tm[k].ascent*scale'));
   assert.ok(html.includes("textBaseline='alphabetic'"));
+  assert.ok(html.includes('g.translate(gx,gy);g.rotate(ang);g.scale(sc,sc);g.translate(-gx,-gy)'));
+  assert.match(html, /floor0=word\.y,endX=x\+w\*ca/);
 });
 
 test('decoy platforms use plausible words in the lyric script and stay out of lyric scoring', () => {
@@ -41,6 +53,8 @@ test('decoy platforms use plausible words in the lyric script and stay out of ly
   assert.equal(state.chooseDecoyWord('I see a shadow', () => 0), 'ECHO');
   assert.equal(state.chooseDecoyWord('la noche de la canción', () => 0), 'ECO');
   assert.ok(html.includes('fakeWords.push(word)'));
+  assert.match(html, /sg\.x1-sg\.x0>\.55\*v/);
+  assert.match(html, /sg\.x1-sg\.x0>\.52\*v/);
   assert.match(html, /seg\.type==='fake'&&seg\.breakAt===undefined/);
   assert.match(html, /PALABRA FALSA · ¡SALTA!/);
   assert.match(html, /seg\.type!=='fake'&&beatDist<\.105/);

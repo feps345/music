@@ -358,6 +358,7 @@ const glowSprite=(()=>{const c=document.createElement('canvas');c.width=c.height
 const F0=58, fontAt=px=>`800 ${px}px "Helvetica Neue",Helvetica,Arial,sans-serif`;
 const mctx=document.createElement('canvas').getContext('2d');
 mctx.font=fontAt(100);const CAPR=(mctx.measureText('H').actualBoundingBoxAscent||72)/100;
+function backdropKey(text){const compact=String(text||'').replace(/\s+/g,'');if(/[\u3040-\u30ff\u3400-\u9fff]/.test(compact))return Array.from(compact).slice(0,2).join('');return String(text||'').split(/\s+/).reduce((a,b)=>b.length>a.length?b:a,'')}
 function textMetrics(s,px){mctx.font=fontAt(px);const m=mctx.measureText(s);return{width:m.width||px*.8,ascent:m.actualBoundingBoxAscent||px*.8,descent:m.actualBoundingBoxDescent||px*.12}}
 function decoyWordsFor(lyrics){if(/[\u3040-\u30ff\u3400-\u9fff]/.test(lyrics))return['幻','嘘','偽り','影','残響','虚像'];if(/[áéíóúñ¿¡]/i.test(lyrics)||/\b(el|la|de|que|y|en|por|mi|tu|con|una|un)\b/i.test(lyrics))return['ECO','SOMBRA','VACÍO','MENTIRA','FALSO','OLVIDO'];return['SHADOW','ECHO','VOID','LIE','GHOST','FADE']}
 function chooseDecoyWord(lyrics,random=Math.random){const pool=decoyWordsFor(lyrics).filter(w=>!lyrics.toUpperCase().includes(w.toUpperCase())),choices=pool.length?pool:decoyWordsFor(lyrics);return choices[Math.floor(random()*choices.length)]||'FALSE'}
@@ -593,7 +594,7 @@ function buildLevel(S){
     else{scale=clamp((avail-GAP-holeW)/hx,1,1.05+rnd()*.35+ce*.35)}
     if(!tight)y=stepY(y);
     const y0=y,y1=y0+nat*scale*sa;
-    const F=F0*scale,line={t:ln.t,x0,y:y0,y1,a:ang,text:ln.text,section:ln.section,key:toks.reduce((a,b)=>b.length>a.length?b:a,''),idx:i,e:ce,kin:ce<.33?0:ce<.55?i%2:ce<.78?1+i%2:2+i%4,wordStart:words.length};
+    const F=F0*scale,line={t:ln.t,x0,y:y0,y1,a:ang,text:ln.text,section:ln.section,key:backdropKey(ln.text),idx:i,e:ce,kin:ce<.33?0:ce<.55?i%2:ce<.78?1+i%2:2+i%4,wordStart:words.length};
     let x=x0,yy=y0,prevStep=null,skipLink=false,stairDir=rnd()<.5?-1:1,finalLift=0;
     for(let k=0;k<n;k++){
       const w=ww[k]*scale;
@@ -623,20 +624,20 @@ function buildLevel(S){
   }
   segs.sort((a,b)=>a.x0-b.x0);
   // Desvíos elevados opcionales: arriesga un salto a la ruta violeta para encadenar tres notas raras.
-  let routeSpawned=false;for(const sg of segs.slice())if(sg.type==='bridge'&&!sg.my&&sg.x1-sg.x0>1.55*v&&(!routeSpawned||rnd()<.34)){
-    const len=sg.x1-sg.x0,x0=sg.x0+len*.08,x1=Math.min(sg.x1-len*.08,x0+Math.min(v*.78,len*.55));if(x1-x0<.55*v)continue;
-    const id=routes.length,mid=(x0+x1)*.5,y=segY(sg,mid)-(88+rnd()*34),route={x0,x1,y,y0:y,y1:y,type:'branch',lit:0,tA:x0/v-LEAD,routeId:id};
+  let routeSpawned=false;for(const sg of segs.slice())if(sg.type==='bridge'&&!sg.my&&sg.x1-sg.x0>.52*v&&(!routeSpawned||rnd()>.86)){
+    const len=sg.x1-sg.x0,x0=sg.x0+len*.03,x1=Math.min(sg.x1-len*.03,x0+Math.min(v*.62,len*.92));if(x1-x0<.42*v)continue;
+    const id=routes.length,mid=(x0+x1)*.5,y=segY(sg,mid)-(64+rnd()*24),route={x0,x1,y,y0:y,y1:y,type:'branch',lit:0,tA:x0/v-LEAD,routeId:id};
     routes.push({x0,x1,total:3,got:0,claimed:false});routeSpawned=true;segs.push(route);
     for(let k=0;k<3;k++){const x=x0+(x1-x0)*(.17+k*.33);orbs.push({x,y:y-R-27,type:'route',routeId:id,got:0})}
   }
   segs.sort((a,b)=>a.x0-b.x0);
   // Plataformas señuelo: palabras verosímiles que no pertenecen a la letra; aterrizar rompe combo y la plataforma se hunde.
   const allLyricText=L.map(l=>l.text).join(' ');
-  let decoySpawned=false;for(const sg of segs.slice())if(sg.type==='bridge'&&!sg.my&&sg.x1-sg.x0>1.3*v&&(!decoySpawned||rnd()>.68)){
-    const F=F0*.74,token=chooseDecoyWord(allLyricText,rnd),m=textMetrics(token,F),w=m.width,x=sg.x0+(sg.x1-sg.x0-w)*.5;if(w<36||x+w>sg.x1-12)continue;
+  let decoySpawned=false,decoyCount=0;for(const sg of segs.slice())if(sg.type==='bridge'&&!sg.my&&sg.x0/v>1.8&&sg.x1-sg.x0>.55*v&&(!decoySpawned||decoyCount<4&&rnd()>.88)){
+    const F=F0*.68,token=chooseDecoyWord(allLyricText,rnd),m=textMetrics(token,F),w=m.width,x=sg.x0+(sg.x1-sg.x0-w)*.5;if(w<32||x<sg.x0+10||x+w>sg.x1-10)continue;
     if(segs.some(s=>s.type==='branch'&&x<s.x1&&x+w>s.x0))continue;
     const y=segY(sg,x+w*.5)-R-92,word={text:token,x,w,y,F,ascent:m.ascent,descent:m.descent,glyphH:m.ascent+m.descent,t:x/v,line:-1,lit:0,miss:false,sprite:null,kin:0,e:.25,ord:0,seed:rnd(),a:0,fragile:true,tA:x/v-LEAD,dur:.35};
-    const platform={x0:x,x1:x+w,y,y0:y,y1:y,type:'fake',lit:0,tA:word.tA,fragile:1,word};word.platform=platform;fakeWords.push(word);segs.push(platform);decoySpawned=true
+    const platform={x0:x,x1:x+w,y,y0:y,y1:y,type:'fake',lit:0,tA:word.tA,fragile:1,word};word.platform=platform;fakeWords.push(word);segs.push(platform);decoySpawned=true;decoyCount++
   }
   segs.sort((a,b)=>a.x0-b.x0);
   // Trampas y avisos se sincronizan al tempo detectado de la canción.
@@ -1148,8 +1149,8 @@ function render(t){
       else if(p<1&&w.kin===5){oy=Math.sin(w.ord*1.3+t*2)*q*16;ox=Math.sin(w.ord)*q*8}
       if(p>=1&&w.kin===5)oy=Math.sin(t*2+w.ord*1.3)*1.5*w.e;if(p>=1&&w.kin===4)ang=Math.sin(t*1.5+w.seed*6)*.012*w.e;
       ang+=(w.a||0);sc*=1+q*.18;
-      const wipe=w.kin===0,sw=Math.max(1,Math.floor(sp.c.width*(wipe?rev:1))),dw=sp.lw*(wipe?rev:1),cx=w.x+w.w*.5+ox,cy=w.y+w.F*.35+dy+oy;
-      g.save();g.translate(cx,cy);g.rotate(ang);g.scale(sc,sc);g.translate(-cx,-cy);
+      const wipe=w.kin===0,sw=Math.max(1,Math.floor(sp.c.width*(wipe?rev:1))),dw=sp.lw*(wipe?rev:1),gx=w.x+ox,gy=w.y+dy+oy;
+      g.save();g.translate(gx,gy);g.rotate(ang);g.scale(sc,sc);g.translate(-gx,-gy);
       const crumbleFade=w.platform&&w.platform.breakAt!==undefined?clamp((w.platform.breakAt-t)/(diffKey==='extremo'?.34:.58),0,1):1;
       g.globalAlpha=(w.lit?.84+.16*Math.exp(-2*age):w.miss?.2:.5)*(wipe?1:clamp(p*2,0,1))*(onWord?1.25:1)*crumbleFade;
       g.drawImage(sp.c,0,0,sw,sp.c.height,w.x-sp.pad+ox,w.y-sp.pad+dy+oy,dw,sp.lh);
