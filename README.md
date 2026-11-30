@@ -9,6 +9,8 @@ Juego musical de plataformas que corre **100% en el navegador**: la bola avanza 
 - Potenciadores de **escudo, imán de notas, recarga y rebobinado manual de 3 segundos**, además de anillos, relojes y saltos al pulso
 - **Rutas violetas opcionales:** salta a plataformas elevadas, recoge una cadena de tres notas y gana escudo y resonancia
 - Corrientes cian/naranjas cambian brevemente la física del salto y se anuncian antes de entrar
+- Palabras señuelo con tipografía de la letra: al pisarlas rompen la racha y la plataforma se hunde
+- Hitboxes calculadas con los límites reales de cada glifo para que letras japonesas y otros alfabetos queden alineados
 - **Resonancia:** aterrizajes perfectos y casi-choques cargan el medidor; al llenarlo, el dash obtiene una fase más larga
 - Paisaje de neón con horizonte de torres, motas flotantes, ecualizador reactivo y color que respira según energía y coro
 - El karaoke sigue las marcas `.LRC` y el reloj del audio; letras sin tiempos usan una estimación aproximada por palabras, sílabas, pausas y transitorios de energía del audio (sin separación de voz)

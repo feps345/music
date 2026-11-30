@@ -13,6 +13,40 @@ vm.runInNewContext(html.slice(from, to), logic);
 
 const pairs = rows => Array.from(rows, row => [row.t, row.text]);
 
+test('glyph geometry uses actual ascent and descent for CJK text', () => {
+  const from = html.indexOf('function textMetrics(');
+  const to = html.indexOf('function decoyWordsFor(', from);
+  const state = {
+    fontAt: px => `font ${px}`,
+    mctx: { font: '', measureText: text => ({ width: text.length * 40,
+      actualBoundingBoxAscent: /[\u3040-\u30ff\u3400-\u9fff]/.test(text) ? 54 : 42,
+      actualBoundingBoxDescent: /[\u3040-\u30ff\u3400-\u9fff]/.test(text) ? 4 : 12 }) }
+  };
+  vm.runInNewContext(html.slice(from, to), state);
+  const latin = state.textMetrics('g', 58), japanese = state.textMetrics('日', 58);
+  assert.equal(latin.ascent, 42);
+  assert.equal(japanese.ascent, 54);
+  assert.equal(japanese.descent, 4);
+  assert.ok(japanese.ascent + japanese.descent > latin.ascent + latin.descent);
+  assert.ok(html.includes('ascent:tm[k].ascent*scale'));
+  assert.ok(html.includes("textBaseline='alphabetic'"));
+});
+
+test('decoy platforms use plausible words in the lyric script and stay out of lyric scoring', () => {
+  const from = html.indexOf('function decoyWordsFor(');
+  const to = html.indexOf('function textW(', from);
+  const state = {};
+  vm.runInNewContext(html.slice(from, to), state);
+  assert.match(state.chooseDecoyWord('星が夜に光る', () => 0), /[\u3040-\u30ff\u3400-\u9fff]/);
+  assert.equal(state.chooseDecoyWord('I see a shadow', () => 0), 'ECHO');
+  assert.equal(state.chooseDecoyWord('la noche de la canción', () => 0), 'ECO');
+  assert.ok(html.includes('fakeWords.push(word)'));
+  assert.match(html, /seg\.type==='fake'&&seg\.breakAt===undefined/);
+  assert.match(html, /PALABRA FALSA · ¡SALTA!/);
+  assert.match(html, /seg\.type!=='fake'&&beatDist<\.105/);
+  assert.match(html, /sg\.type!=='fake'&&sg\.x1>ball\.x/);
+});
+
 test('LRC parser supports offsets, repeated tags, decimals and inline karaoke markup', () => {
   const rows = logic.parseLRC('[ar:Demo]\n[offset:-250]\n[00:01.25][00:03.5] Hola <00:01.80> mundo\n[00:04:005]Fin');
   assert.deepEqual(pairs(rows), [[1, 'Hola mundo'], [3.25, 'Hola mundo'], [3.755, 'Fin']]);
