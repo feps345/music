@@ -63,6 +63,15 @@ test('binary searches start at the first visible object and latest active lyric 
   assert.equal(logic.upperBoundT(lines, -1), 0);
 });
 
+test('gravity-current zones only affect the ball inside their announced horizontal span', () => {
+  const fields = [{ x0: 12, x1: 24, force: -720 }, { x0: 40, x1: 50, force: 900 }];
+  assert.equal(logic.fieldAt(fields, 8), null);
+  assert.equal(logic.fieldAt(fields, 18), fields[0]);
+  assert.equal(logic.fieldAt(fields, 45), fields[1]);
+  assert.match(html, /activeField\?activeField\.force:0/);
+  assert.match(html, /fields:LV\.fields\.map\(f=>f\.seen\)/);
+});
+
 test('master audio clock compensates output latency with a bounded fallback', () => {
   const from = html.indexOf('function audioClockNow(');
   const to = html.indexOf('function scheduleSongAt(', from);

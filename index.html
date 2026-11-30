@@ -278,6 +278,7 @@ input[type=range]{width:100%;accent-color:#fff}
   <div><b>HALO AL RITMO</b><span>Si saltas en el pulso, ganas altura y cargas resonancia</span></div>
   <div><b>RESONANCIA 100%</b><span>Los aterrizajes perfectos y casi-choques cargan un dash de fase mejorado</span></div>
   <div><b>RUTAS VIOLETAS</b><span>Salta a las plataformas elevadas y recoge sus tres notas; completar la ruta da escudo y resonancia</span></div>
+  <div><b>CORRIENTES</b><span>Los remolinos cian hacen flotar el salto; los naranjas vuelven más pesada la caída</span></div>
   <div><b>RELOJ 0.90×</b><span>Recógelo en el aire: ralentiza la canción 4,5 s</span></div>
   <div><b>ESC / P</b><span>Pausa</span></div>
   <div><b>M</b><span>Silencio</span></div>
@@ -468,6 +469,7 @@ function estimateLineTimes(plain,duration,audioBuffer=null){
 }
 function lowerBoundX(list,x){let lo=0,hi=list.length;while(lo<hi){const mid=(lo+hi)>>>1;if(list[mid].x<x)lo=mid+1;else hi=mid}return lo}
 function upperBoundT(list,t){let lo=0,hi=list.length;while(lo<hi){const mid=(lo+hi)>>>1;if(list[mid].t<=t)lo=mid+1;else hi=mid}return lo}
+function fieldAt(fields,x){for(const field of fields)if(x>=field.x0&&x<=field.x1)return field;return null}
 function markSections(lines){ // sin partitura: los versos que se repiten son el coro
   const cnt={},key=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
   lines.forEach(l=>{const k=key(l.text);cnt[k]=(cnt[k]||0)+1});
@@ -547,7 +549,7 @@ function hazardClearance(b,h,hy){if(h.sweep)return Math.hypot(b.x-h.x,b.y-hy)-(R
 let LV=null,LV_end=0;
 function buildLevel(S){
   const v=Math.round(S.v*DIFF.vMul*1.2),GAP=.39*v*DIFF.gapMul,MAXGAP=.48*v*DIFF.gapMul,rnd=rng(hash(S.title)+7);
-  const segs=[],words=[],lines=[],orbs=[],ringsA=[],pickups=[],slowdowns=[],routes=[],bridgesLong=[];
+  const segs=[],words=[],lines=[],orbs=[],ringsA=[],pickups=[],slowdowns=[],routes=[],fields=[],bridgesLong=[];
   const E=t=>energyAt(S.an,t);let ce=.5; // energía del momento que se está construyendo
   const stepY=y=>{let d=[-60,-35,0,35,60,85][Math.floor(rnd()*6)]*lerp(.35,1.3,ce);const lim=110+130*ce;if(y+d>lim||y+d<-lim)d=-d;return y+d};
   const bridge=(x0,x1,y,single)=>{const len=x1-x0;if(len<24)return y;const maxP=.68*v;
@@ -646,6 +648,9 @@ function buildLevel(S){
     if(e>.18&&rnd()<(.28+e*.48)*DIFF.hzMul){const pulse=rnd()<.2;hazards.push({x:hx,y:hy,h:44+42*e,e,pulse,period:pulsePeriod,pulsePhase:rnd()*pulsePeriod,hit:0,pass:0,tA:sg.x0/v-LEAD})}
     else if(e>.25&&rnd()<.28*DIFF.hzMul)hazards.push({x:hx,y:hy-145,h:48,e,ceil:1,hit:0,pass:0,tA:sg.x0/v-LEAD})}
   hazards.sort((a,b)=>a.x-b.x);
+  // Corrientes rítmicas cambian la física por instantes: elevación suave o caída pesada, siempre anunciadas.
+  let nextFieldT=4;for(const sg of segs){if(sg.type!=='bridge'||sg.my||sg.x1-sg.x0<.9*v)continue;const x=(sg.x0+sg.x1)*.5,t=x/v;if(t<nextFieldT||(fields.length&&rnd()>.52))continue;
+    const half=Math.min(v*.24,(sg.x1-sg.x0)*.22),force=rnd()<.5?-720:900;fields.push({x0:x-half,x1:x+half,y:segY(sg,x),force,seen:false,tA:(x-half)/v-LEAD});nextFieldT=t+8.5}
   pickups.sort((a,b)=>a.x-b.x);
   for(let i=0;i<segs.length-1;i++){const a=segs[i],b=segs[i+1],gap=b.x0-a.x1;if(gap>.2*v){const ay=a.y1!==undefined?a.y1:a.y,by=b.y0!==undefined?b.y0:b.y,yy=Math.min(ay,by)-R-82;
     if(rnd()<.45)ringsA.push({x:a.x1+gap/2,y:yy-30,got:0});
@@ -679,7 +684,7 @@ function buildLevel(S){
   if(cur&&lines.length)turns.push({t:lines[lines.length-1].t-.38,a:0,label:LAB(0)});
   turns.push({t:-PRE,a:0,label:''});turns.sort((a,b)=>a.t-b.t);
   orbs.sort((a,b)=>a.x-b.x);ringsA.sort((a,b)=>a.x-b.x);slowdowns.sort((a,b)=>a.x-b.x);
-  return{S,v,segs,words,lines,orbs,ringsA,pickups,slowdowns,routes,hazards,shots,sects,turns,endT:LV_end,total:words.length};
+  return{S,v,segs,words,lines,orbs,ringsA,pickups,slowdowns,routes,fields,hazards,shots,sects,turns,endT:LV_end,total:words.length};
 }
 
 /* ===================================================================== estado de juego */
@@ -722,7 +727,7 @@ function unpackFields(list,fields,packed){let k=0;for(const item of list)for(con
 function recordRewindSnapshot(t){if(mode!=='play'||rewindAnim||t-lastRewindSnap<.05)return;lastRewindSnap=t;
   rewindHistory.push({t,ball:{...ball},cam:{x:cam.x,y:cam.y,zoom:cam.zoom,rot:cam.rot,flowGoal:cam.flowGoal,flow:cam.flow,dyn:cam.dyn,ax:cam.ax,ay:cam.ay,shot:cam.shot,shotT:cam.shotT,air:cam.air,zE:cam.zE,rE:cam.rE,shake:cam.shake,sx:cam.sx,sy:cam.sy},
     vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars},
-    words:packFields(LV.words,['lit','miss','pop']),segs:packFields(LV.segs,['lit','breakAt']),hazards:packFields(LV.hazards,['hit','pass']),orbs:packFields(LV.orbs,['got']),ringsA:packFields(LV.ringsA,['got']),pickups:packFields(LV.pickups,['got']),slowdowns:packFields(LV.slowdowns,['got']),routes:LV.routes.map(r=>[r.got,r.claimed])});
+    words:packFields(LV.words,['lit','miss','pop']),segs:packFields(LV.segs,['lit','breakAt']),hazards:packFields(LV.hazards,['hit','pass']),orbs:packFields(LV.orbs,['got']),ringsA:packFields(LV.ringsA,['got']),pickups:packFields(LV.pickups,['got']),slowdowns:packFields(LV.slowdowns,['got']),routes:LV.routes.map(r=>[r.got,r.claimed]),fields:LV.fields.map(f=>f.seen)});
   while(rewindHistory.length>1&&rewindHistory[0].t<t-3.5)rewindHistory.shift()}
 function activateRewind(){
   if(mode!=='play')return;if(rewindCharges<1){toast('NO HAY CARGAS DE REBOBINADO');return}
@@ -734,7 +739,7 @@ function activateRewind(){
   ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars}=snap.vars);
   unpackFields(LV.words,['lit','miss','pop'],snap.words);unpackFields(LV.segs,['lit','breakAt'],snap.segs);unpackFields(LV.hazards,['hit','pass'],snap.hazards);
   unpackFields(LV.orbs,['got'],snap.orbs);unpackFields(LV.ringsA,['got'],snap.ringsA);unpackFields(LV.pickups,['got'],snap.pickups);unpackFields(LV.slowdowns,['got'],snap.slowdowns);
-  LV.routes.forEach((r,i)=>{r.got=snap.routes[i][0];r.claimed=snap.routes[i][1]});
+  LV.routes.forEach((r,i)=>{r.got=snap.routes[i][0];r.claimed=snap.routes[i][1]});LV.fields.forEach((f,i)=>{f.seen=snap.fields[i]});
   rewindHistory=rewindHistory.filter(s=>s.t<=snap.t);lastRewindSnap=snap.t;gt=snap.t;const now=AC.currentTime,song=curSong;
   stopAudio();bus=newBus();T0=now-gt-slowDebt;lastAudioCtx=now;mode='play';
   if(song.kind==='audio'){audioSrc=AC.createBufferSource();audioSrc.buffer=song.buffer;audioSrc.playbackRate.value=slowReal>0?.9:1;audioSrc.connect(bus.dry);if(gt<0)audioSrc.start(T0,0);else audioSrc.start(now,Math.min(gt,Math.max(0,song.duration-.01)))}
@@ -928,7 +933,8 @@ function update(t,dt){
   if(t>-.6)$('card').classList.remove('on');if(t>4)$('hint').classList.remove('on');
   // --- bola
   dashT=Math.max(0,dashT-dt);phaseDashT=Math.max(0,phaseDashT-dt);dashCd=Math.max(0,dashCd-dt);pulseT=Math.max(0,pulseT-dt);pulseCd=Math.max(0,pulseCd-dt);slamT=Math.max(0,slamT-dt);slamCd=Math.max(0,slamCd-dt);invulnT=Math.max(0,invulnT-dt);magnetT=Math.max(0,magnetT-dt);
-  b.x=t*v+xBoost;b.spin+=dt*v/R;
+  b.x=t*v+xBoost;b.spin+=dt*v/R;const activeField=fieldAt(LV.fields,b.x);
+  if(activeField&&!activeField.seen){activeField.seen=true;toast(activeField.force<0?'CORRIENTE ASCENDENTE · SALTO FLOTANTE':'CORRIENTE DESCENDENTE · CAÍDA MÁS PESADA');flash=Math.max(flash,.08)}
   while(si<segs.length-1&&segs[si].x1<b.x-10)si++;
   const supports=segsAt(b.x);let seg=supports[0]||null;jumpBuf-=dt;
   if(b.state==='asc'){b.vy+=(-520-b.vy)*Math.min(1,dt*2.5);b.y+=b.vy*dt}
@@ -937,7 +943,7 @@ function update(t,dt){
     b.y+=(segY(tg,tg.x0)-R-46-b.y)*Math.min(1,dt*7);
     if(b.ghostT>.75&&seg&&seg.x1-b.x>.3*v){b.state='run';b.vy=0;b.air=0;b.jumped=true;b.eco=false;b.grounded=false}
   }else{
-    b.vy=Math.min(1900,b.vy+GRAV*dt*(fastFall?2.6:slamT>0?3.4:1));let ny=b.y+b.vy*dt,landed=false;
+    b.vy=Math.min(1900,b.vy+(GRAV*(fastFall?2.6:slamT>0?3.4:1)+(activeField?activeField.force:0))*dt);let ny=b.y+b.vy*dt,landed=false;
     if(b.vy>=0){const contact=landingSurface(supports,b.x,b.y+R,ny+R,b.grounded,Math.max(42,F0*CAPR*1.8));
       // Barrido vertical sobre TODAS las superficies bajo la bola: evita atravesar letras incluso con caídas rápidas o plataformas solapadas.
       if(contact){seg=contact.surface;ny=contact.floorY-R;landed=true}}
@@ -1092,6 +1098,8 @@ function render(t){
     // Líneas de velocidad se intensifican durante el dash; la posición física sigue el reloj musical.
     if(SET.quality!=='baja'&&ball.state!=='asc'){const dashFx=dashT>0?1+1.6*dashT/.5:1;g.save();g.lineCap='round';g.globalCompositeOperation='lighter';for(let k=0;k<11;k++){const cycle=460,phase=((t*(260+v*.45)*dashFx+k*91)%cycle),yy=ball.y+(k-5)*Math.max(34,H*.055)/Z+Math.sin(t*2+k)*9/Z,x=ball.x-180/Z-phase/Z,len=(22+(k%4)*13+beat*55)*(dashT>0?1.5:1)/Z;g.globalAlpha=(.035+beat*.12)*(dashT>0?1.8:1);g.strokeStyle=`hsla(${(hue+k*13)%360},100%,72%,1)`;g.lineWidth=(.7+(k%3)*.35)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-len,yy+(k%2?1:-1)*len*.08);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
     if(dashT>0){g.save();g.globalCompositeOperation='lighter';g.lineCap='round';for(let k=0;k<7;k++){const fade=(1-k/8)*(dashT/.5),yy=ball.y+(k-3)*11/Z,x=ball.x-(22+k*11)/Z;g.globalAlpha=fade*.3;g.strokeStyle=k%2?'#8ffaff':'#ffffff';g.lineWidth=(3-k*.25)/Z;g.beginPath();g.moveTo(x,yy);g.lineTo(x-48/Z,yy+(k%2?1:-1)*3/Z);g.stroke()}g.restore();g.globalCompositeOperation='source-over'}
+    // Corrientes de gravedad: las cintas verticales anuncian dónde el salto flotará o caerá con más peso.
+    for(let i=0;i<LV.fields.length;i++){const f=LV.fields[i];if(f.x0>xmax)break;if(f.x1<xmin||t<f.tA)continue;const cx=(f.x0+f.x1)*.5,up=f.force<0,col=up?'#72edff':'#ffad70',pulse=.75+.25*Math.sin(t*5+i);g.globalCompositeOperation='lighter';g.globalAlpha=(.12+beat*.1)*pulse;g.drawImage(glowSprite,cx-66,f.y-148,132,170);g.globalAlpha=(.2+beat*.14)*pulse;g.strokeStyle=col;g.lineWidth=1.2/Z;for(let k=0;k<5;k++){const x=f.x0+(f.x1-f.x0)*(k/4);g.beginPath();g.moveTo(x,f.y+4);for(let j=1;j<=5;j++)g.lineTo(x+Math.sin(t*3+j*1.3+k)*7,f.y-j*28);g.stroke()}for(let k=0;k<3;k++){const x=cx+(k-1)*22,y=f.y-40-k*38,dir=up?-1:1;g.beginPath();g.moveTo(x,y+dir*7);g.lineTo(x,y-dir*7);g.lineTo(x-5,y-dir*1);g.moveTo(x,y-dir*7);g.lineTo(x+5,y-dir*1);g.stroke()}g.globalCompositeOperation='source-over'}
     // Rutas aéreas opcionales: plataformas violetas elevadas con una cadena de tres notas de alto valor.
     for(let i=Math.max(0,si-6);i<LV.segs.length;i++){const s=LV.segs[i];if(s.x0>xmax)break;if(s.type!=='branch'||s.x1<xmin||t<s.tA)continue;const p=clamp((t-s.tA)/.45,0,1),yy=segY(s,(s.x0+s.x1)*.5),al=(s.lit?1:.45+.55*p),mid=(s.x0+s.x1)*.5,w=s.x1-s.x0;
       g.globalCompositeOperation='lighter';g.globalAlpha=al*(.16+beat*.1);g.drawImage(glowSprite,mid-w*.56,yy-18,w*1.12,36);g.globalCompositeOperation='source-over';g.globalAlpha=al;g.fillStyle=`hsla(${(hue+62)%360},100%,62%,.82)`;g.beginPath();g.moveTo(s.x0,yy+7);g.lineTo(s.x0+12,yy);g.lineTo(s.x1-12,yy);g.lineTo(s.x1,yy+7);g.lineTo(s.x1-7,yy+12);g.lineTo(s.x0+7,yy+12);g.closePath();g.fill();g.strokeStyle=`hsla(${(hue+75)%360},100%,88%,1)`;g.lineWidth=1.4/Z;g.beginPath();g.moveTo(s.x0+12,yy+1);g.lineTo(s.x1-12,yy+1);g.stroke();g.globalAlpha=al*.8;g.fillStyle='#fff';for(let k=1;k<=3;k++){const x=s.x0+w*k/4;g.beginPath();g.moveTo(x,yy-5);g.lineTo(x+4,yy-1);g.lineTo(x,yy+3);g.lineTo(x-4,yy-1);g.closePath();g.fill()}}
