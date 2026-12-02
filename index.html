@@ -268,7 +268,7 @@ input[type=range]{width:100%;accent-color:#fff}
 <div id="help" class="layer panel">
   <div class="box"><h2 class="glow">cómo jugar</h2><div class="sub">LA LETRA ES EL MAPA</div>
   <div class="helpgrid">
-  <div><b>ESPACIO / ↑ / TOCA</b><span>Saltar</span></div>
+  <div><b>ESPACIO / ↑ / TOCA</b><span>Mantén para saltar más lejos; suelta pronto para un salto corto</span></div>
   <div><b>2º SALTO EN EL AIRE</b><span>Eco (una vez por salto)</span></div>
   <div><b>SHIFT / X</b><span>Dash de fase breve; atraviesa trampas</span></div>
   <div><b>R / BOTÓN REV 3s</b><span>Activa el rebobinado recogido; vuelve 3 segundos</span></div>
@@ -710,7 +710,7 @@ function buildLevel(S){
 let mode='menu',gt=0,T0=0,lastNow=0,idleT=0,flash=0,beat=0,bassAvg=0,bars=.05;
 let enBucket=-1,starting=false,errShown=0;
 let slowReal=0,slowDebt=0,lastAudioCtx=-1,rewindOsc=null,respawnCam=0;
-let si=0,wi=0,wLo=0,shotI=0,sectI=0,turnI=0,hzI=0,jumpBuf=0,lit=0,notes=0,combo=0,maxCombo=0,lastVoiceStep=-1,curLine=0,curSong=null,resultsAt=0;
+let si=0,wi=0,wLo=0,shotI=0,sectI=0,turnI=0,hzI=0,jumpBuf=0,jumpHeld=false,jumpHoldT=0,lit=0,notes=0,combo=0,maxCombo=0,lastVoiceStep=-1,curLine=0,curSong=null,resultsAt=0;
 let score=0,mult=1,dodges=0,hits=0,ecos=0,over=0,overTime=0,shownToast={},lastPulseToast=-99;
 let infinite=false,lives=3,maxLives=3,shield=false,magnetT=0,rewindCharges=0,rhythmStreak=0,resonance=0,phaseDashT=0,nearMisses=0,dashT=0,dashCd=0,pulseT=0,pulseCd=0,slamT=0,slamCd=0,slamPending=false,fastFall=false,invulnT=0,xBoost=0,lastSongSel=0,lastKaraoke='',lastAbil='',lastLives=-1;
 let karaokeLine=-1,karaokeWi=-1;
@@ -745,7 +745,7 @@ function packFields(list,fields){const out=new Float64Array(list.length*fields.l
 function unpackFields(list,fields,packed){let k=0;for(const item of list)for(const key of fields){const value=packed[k++];if(Number.isNaN(value))delete item[key];else item[key]=value}}
 function recordRewindSnapshot(t){if(mode!=='play'||rewindAnim||t-lastRewindSnap<.05)return;lastRewindSnap=t;
   rewindHistory.push({t,ball:{...ball},cam:{x:cam.x,y:cam.y,zoom:cam.zoom,rot:cam.rot,flowGoal:cam.flowGoal,flow:cam.flow,dyn:cam.dyn,ax:cam.ax,ay:cam.ay,shot:cam.shot,shotT:cam.shotT,air:cam.air,zE:cam.zE,rE:cam.rE,shake:cam.shake,sx:cam.sx,sy:cam.sy},
-    vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars},
+    vars:{si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars},
     words:packFields(LV.words,['lit','miss','pop']),segs:packFields(LV.segs,['lit','breakAt']),hazards:packFields(LV.hazards,['hit','pass']),orbs:packFields(LV.orbs,['got']),ringsA:packFields(LV.ringsA,['got']),pickups:packFields(LV.pickups,['got']),slowdowns:packFields(LV.slowdowns,['got']),routes:LV.routes.map(r=>[r.got,r.claimed]),fields:LV.fields.map(f=>f.seen)});
   while(rewindHistory.length>1&&rewindHistory[0].t<t-3.5)rewindHistory.shift()}
 function activateRewind(){
@@ -755,7 +755,7 @@ function activateRewind(){
   const points=[{x:ball.x,y:ball.y},...rewindHistory.filter(s=>s.t>snap.t&&s.t<gt).reverse().map(s=>({x:s.ball.x,y:s.ball.y})),{x:snap.ball.x,y:snap.ball.y}];
   rewindAnim={elapsed:0,duration:1.05,points,fromCam:{x:cam.x,y:cam.y},toCam:{x:snap.cam.x,y:snap.cam.y}};showRewindOverlay();
   rewindCharges--;Object.assign(ball,snap.ball);Object.assign(cam,snap.cam);
-  ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars}=snap.vars);
+  ({si,wi,wLo,shotI,sectI,turnI,hzI,jumpBuf,jumpHeld,jumpHoldT,lit,notes,combo,maxCombo,lastVoiceStep,curLine,resultsAt,score,mult,dodges,hits,ecos,over,overTime,slowReal,slowDebt,lives,shield,magnetT,rhythmStreak,resonance,phaseDashT,nearMisses,dashT,dashCd,pulseT,pulseCd,slamT,slamCd,slamPending,fastFall,invulnT,xBoost,flash,bars}=snap.vars);
   unpackFields(LV.words,['lit','miss','pop'],snap.words);unpackFields(LV.segs,['lit','breakAt'],snap.segs);unpackFields(LV.hazards,['hit','pass'],snap.hazards);
   unpackFields(LV.orbs,['got'],snap.orbs);unpackFields(LV.ringsA,['got'],snap.ringsA);unpackFields(LV.pickups,['got'],snap.pickups);unpackFields(LV.slowdowns,['got'],snap.slowdowns);
   LV.routes.forEach((r,i)=>{r.got=snap.routes[i][0];r.claimed=snap.routes[i][1]});LV.fields.forEach((f,i)=>{f.seen=snap.fields[i]});
@@ -873,7 +873,7 @@ async function startGame(S,inf){
   score=0;mult=1;dodges=hits=ecos=0;over=0;overTime=0;shownToast={};$('toasts').innerHTML='';$('hud').classList.remove('over');
   maxLives=DIFF.lives||3;lives=maxLives;shield=false;magnetT=0;rewindCharges=0;rewindHistory=[];lastRewindSnap=-Infinity;rewindAnim=null;$('rewindFX').classList.remove('on');rhythmStreak=0;resonance=0;phaseDashT=0;nearMisses=0;updateResonance();dashT=0;dashCd=0;pulseT=0;pulseCd=0;slamT=0;slamCd=0;slamPending=false;fastFall=false;invulnT=0;xBoost=0;lastLives=-1;lastAbil='';karaokeLine=-1;karaokeWi=-1;lastPulseToast=-99;
   replayFrames.length=0;lastReplaySample=-Infinity;replayElapsed=0;replayLitTimes=[];replaySlowTimes=[];$('deathActions').style.display='none';
-  $('score').textContent='0';$('mult').textContent='×1';$('mult').classList.remove('hi');$('abil').innerHTML='ECO <b>LISTO</b>';lastVoiceStep=-1;curLine=0;jumpBuf=0;flash=0;resultsAt=0;
+  $('score').textContent='0';$('mult').textContent='×1';$('mult').classList.remove('hi');$('abil').innerHTML='ECO <b>LISTO</b>';lastVoiceStep=-1;curLine=0;jumpBuf=0;jumpHeld=false;jumpHoldT=0;flash=0;resultsAt=0;
   trail.length=parts.length=rings.length=0;
   Object.assign(ball,{x:-PRE*LV.v,y:-R,vy:0,spin:0,grounded:true,air:0,jumped:false,eco:false,groundY:0,state:'run',ghostT:0});
   cam.y=-R;cam.shake=0;cam.flowGoal=0;cam.flow=0;cam.dyn=.4;enBucket=-1;$('orient').classList.remove('on');
@@ -945,7 +945,10 @@ function showResults(){
   $('hud').classList.remove('on');$('bPause').style.display='none';$('results').classList.add('on');
   if(bus){bus.out.gain.setTargetAtTime(0,AC.currentTime+1,1.2)}
 }
-function jump(){if(mode==='play')jumpBuf=.13}
+function jumpGravityScale(held,remaining,vy){return held&&remaining>0&&vy<0?.28:1}
+function jumpReleaseVelocity(vy,remaining,jumpSpeed){return remaining>0&&vy<0?Math.max(vy,-jumpSpeed*.55):vy}
+function jump(){if(mode==='play'){jumpHeld=true;jumpBuf=.13}}
+function releaseJump(){if(!jumpHeld)return;jumpHeld=false;if(ball&&ball.state==='run'){ball.vy=jumpReleaseVelocity(ball.vy,jumpHoldT,JUMP);jumpHoldT=0}}
 
 /* ===================================================================== actualización */
 function update(t,dt){
@@ -968,7 +971,8 @@ function update(t,dt){
     b.y+=(segY(tg,tg.x0)-R-46-b.y)*Math.min(1,dt*7);
     if(b.ghostT>.75&&seg&&seg.x1-b.x>.3*v){b.state='run';b.vy=0;b.air=0;b.jumped=true;b.eco=false;b.grounded=false}
   }else{
-    b.vy=Math.min(1900,b.vy+(GRAV*(fastFall?2.6:slamT>0?3.4:1)+(activeField?activeField.force:0))*dt);let ny=b.y+b.vy*dt,landed=false;
+    const jumpScale=jumpGravityScale(jumpHeld&&!fastFall&&slamT<=0,jumpHoldT,b.vy);if(jumpScale<1)jumpHoldT=Math.max(0,jumpHoldT-dt);
+    b.vy=Math.min(1900,b.vy+(GRAV*jumpScale*(fastFall?2.6:slamT>0?3.4:1)+(activeField?activeField.force:0))*dt);let ny=b.y+b.vy*dt,landed=false;
     if(b.vy>=0){const contact=landingSurface(supports,b.x,b.y+R,ny+R,b.grounded,Math.max(42,F0*CAPR*1.8));
       // Barrido vertical sobre TODAS las superficies bajo la bola: evita atravesar letras incluso con caídas rápidas o plataformas solapadas.
       if(contact){seg=contact.surface;ny=contact.floorY-R;landed=true}}
@@ -983,17 +987,17 @@ function update(t,dt){
         if(b.air>.65){addScore(150);toast('VUELO LARGO +150',true)}}
       if(slamPending){let cleared=0;for(let hi=Math.max(0,hzI-2);hi<LV.hazards.length;hi++){const h=LV.hazards[hi];if(h.x>b.x+220)break;if(!h.ceil&&!h.hit&&!h.pass&&Math.abs(h.x-b.x)<220){h.pass=t;cleared++;dodges++;addScore(160);burst(h.x,hazardY(h,t),8,130,25)}}
         slamPending=false;slamT=0;const sy=segY(seg,b.x);rings.push({x:b.x,y:sy,life:0});burst(b.x,sy,cleared?20:12,cleared?220:150,30);sfx('shield');cam.shake=Math.max(cam.shake,.38);flash=Math.max(flash,.12);toast(cleared?'GOLPE · RUIDO ROTO +'+cleared*160:'GOLPE · ATERRIZAJE PERFECTO');$('score').textContent=score.toLocaleString('es')}
-      b.vy=0;b.grounded=true;b.air=0;b.jumped=false;b.eco=false;updateAbil();b.groundY=segY(seg,b.x);if((seg.type==='bridge'||seg.type==='branch')&&!seg.lit){seg.lit=t;if(seg.type==='branch'){addScore(140);addResonance(6);toast('RUTA VIOLETA · ATERRIZAJE +BONUS',true)}}
+      b.vy=0;b.grounded=true;b.air=0;b.jumped=false;b.eco=false;jumpHoldT=0;updateAbil();b.groundY=segY(seg,b.x);if((seg.type==='bridge'||seg.type==='branch')&&!seg.lit){seg.lit=t;if(seg.type==='branch'){addScore(140);addResonance(6);toast('RUTA VIOLETA · ATERRIZAJE +BONUS',true)}}
     }else{b.grounded=false;b.air+=dt}
     b.y=ny;
     if(b.grounded&&seg){b.y=segY(seg,b.x)-R;b.groundY=segY(seg,b.x)}
     if(jumpBuf>0&&(b.grounded||(!b.jumped&&b.air<.1))){
       const bpm=clamp(LV.S.an&&LV.S.an.bpm||LV.S.def&&LV.S.def.bpm||100,60,190),period=60/bpm,phase=((t%period)+period)%period,nearBeat=Math.min(phase,period-phase),perfect=nearBeat<.105;
-      b.vy=-JUMP*(perfect?1.12:1);b.grounded=false;b.jumped=true;jumpBuf=0;sfx(perfect?'ring':'jump');burst(b.x,b.y+R,perfect?12:4,perfect?130:70,0);
+      b.vy=-JUMP*(perfect?1.12:1);b.grounded=false;b.jumped=true;jumpBuf=0;jumpHoldT=.3;if(!jumpHeld){b.vy=jumpReleaseVelocity(b.vy,jumpHoldT,JUMP);jumpHoldT=0}sfx(perfect?'ring':'jump');burst(b.x,b.y+R,perfect?12:4,perfect?130:70,0);
       if(perfect){addScore(180);dashCd=Math.max(0,dashCd-.45);cam.shake=Math.max(cam.shake,.22);flash=Math.max(flash,.13);if(t-lastPulseToast>1.3){toast('SALTO AL PULSO · +180');lastPulseToast=t}$('score').textContent=score.toLocaleString('es')}
     }
     else if(jumpBuf>0&&!b.eco&&!b.grounded){ // ECO: un segundo impulso en el aire, uno por salto
-      b.eco=true;ecos++;b.vy=-JUMP*.8;jumpBuf=0;sfx('jump');rings.push({x:b.x,y:b.y,life:0});burst(b.x,b.y,8,110,0);
+      b.eco=true;ecos++;b.vy=-JUMP*.8;jumpBuf=0;jumpHoldT=.3;if(!jumpHeld){b.vy=jumpReleaseVelocity(b.vy,jumpHoldT,JUMP);jumpHoldT=0}sfx('jump');rings.push({x:b.x,y:b.y,life:0});burst(b.x,b.y,8,110,0);
       cam.shake=Math.max(cam.shake,.18);$('abil').innerHTML='ECO <b style="color:#666;text-shadow:none">USADO</b>';toast('ECO',true)}
     const ref=seg?segY(seg,b.x):Math.max(segY(segs[si],b.x),segY(segs[si+1]||segs[si],b.x));
     if(b.y>ref+300){ // cayó al vacío
@@ -1334,6 +1338,7 @@ $('bMute').onclick=mute;
 function toggleFull(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}}
 $('bFull').onclick=toggleFull;
 cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+addEventListener('pointerup',releaseJump);addEventListener('pointercancel',releaseJump);
 addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA/.test(e.target.tagName)){if(e.key==='Escape')$('import').classList.remove('on');return}
   const k=e.key;
@@ -1353,7 +1358,7 @@ addEventListener('keydown',e=>{
   else if($('import').classList.contains('on')){if(k==='Escape')$('import').classList.remove('on')}
   else{if(k==='ArrowDown'||k==='s'){e.preventDefault();select(sel+1)}else if(k==='ArrowUp'||k==='w'){e.preventDefault();select(sel-1)}else if(k==='Enter'||k===' '){e.preventDefault();choose()}}
 });
-addEventListener('keyup',e=>{if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')fastFall=false});
+addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='w'||e.key==='W')releaseJump();if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')fastFall=false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 /* ajustes, ayuda, dificultad y botones tactiles */
 function segOn(id,attr,val){[...$(id).children].forEach(b=>b.classList.toggle('on',String(b.dataset[attr])===String(val)))}

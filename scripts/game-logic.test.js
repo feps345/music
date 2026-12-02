@@ -36,6 +36,23 @@ test('map rotation continues from vertical into a 180-degree reversed horizontal
   assert.ok(html.includes("'HORIZONTAL ←'"));
 });
 
+test('jump height responds to hold duration and releasing early cuts upward speed', () => {
+  const from = html.indexOf('function jumpGravityScale(');
+  const to = html.indexOf('/* ===================================================================== actualización */', from);
+  const state = {};
+  vm.runInNewContext(html.slice(from, to), state);
+  assert.equal(state.jumpGravityScale(true, .2, -500), .28);
+  assert.equal(state.jumpGravityScale(false, .2, -500), 1);
+  assert.equal(state.jumpGravityScale(true, 0, -500), 1);
+  assert.equal(state.jumpGravityScale(true, .2, 500), 1);
+  assert.ok(Math.abs(state.jumpReleaseVelocity(-800, .2, 900) + 495) < 1e-9);
+  assert.equal(state.jumpReleaseVelocity(-300, .2, 900), -300);
+  assert.equal(state.jumpReleaseVelocity(-800, 0, 900), -800);
+  assert.match(html, /jumpHoldT=\.3/);
+  assert.match(html, /pointerup',releaseJump/);
+  assert.match(html, /keyup',e=>\{if\(e\.key===' '.*releaseJump\(\)/);
+});
+
 test('glyph geometry uses actual ascent and descent for CJK text', () => {
   const from = html.indexOf('function textMetrics(');
   const to = html.indexOf('function lyricTrapToken(', from);
