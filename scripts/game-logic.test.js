@@ -38,7 +38,7 @@ test('map rotation continues from vertical into a 180-degree reversed horizontal
 
 test('jump height responds to hold duration and releasing early cuts upward speed', () => {
   const from = html.indexOf('function jumpGravityScale(');
-  const to = html.indexOf('/* ===================================================================== actualización */', from);
+  const to = html.indexOf('function update(t,dt)', from);
   const state = {};
   vm.runInNewContext(html.slice(from, to), state);
   assert.equal(state.jumpGravityScale(true, .2, -500), .28);
